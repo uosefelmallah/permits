@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow, noarchive">
 <meta name="theme-color" content="#08251c">
 <title>تصاريح المعتمرين</title>
-<link rel="stylesheet" href="style.css?v=6fab41e0">
+<link rel="stylesheet" href="style.css?v=c7d6dddc">
 </head>
 <body>
 
@@ -59,9 +59,25 @@
     <h1 id="dob-title">تاريخ الميلاد</h1>
     <p class="lead">لقينا اسمك: <strong id="dob-name"></strong><br><span id="dob-hint">اكتب تاريخ الميلاد عشان يفتح تصريحك.</span></p>
     <form id="dob-form" autocomplete="off">
-      <label for="dob" id="dob-label">تاريخ الميلاد</label>
-      <input id="dob" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="مثال ١٥/٣/١٩٧٠">
-      <button id="dob-go" class="primary" type="submit">افتح تصريحي</button>
+      <div id="dob-date" class="date-picker">
+        <div class="field">
+          <label for="dob-day">يوم</label>
+          <select id="dob-day"></select>
+        </div>
+        <div class="field">
+          <label for="dob-month">شهر</label>
+          <select id="dob-month"></select>
+        </div>
+        <div class="field">
+          <label for="dob-year">سنة</label>
+          <select id="dob-year"></select>
+        </div>
+      </div>
+      <div id="dob-number-wrap" hidden>
+        <label for="dob" id="dob-label">رقم التأشيرة أو رقم الجواز</label>
+        <input id="dob" type="text" inputmode="text" autocomplete="off" spellcheck="false">
+      </div>
+      <button id="dob-go" class="primary" type="submit" disabled>افتح تصريحي</button>
     </form>
     <p id="dob-msg" class="msg" role="status" aria-live="polite"></p>
     <p class="fine" id="dob-fine">التاريخ مكتوب في الباسبور. لو مش متأكد منه، كلّم المشرف.</p>
@@ -77,7 +93,7 @@
     <p class="lead" id="card-lead"></p>
     <p id="card-demo" class="demo" hidden>نسخة تجريبية: البيانات وهمية للاختبار فقط، مش تصاريح حقيقية.</p>
     <div id="card-body" class="card-body"></div>
-    <p class="fine">صوّر الشاشة أو سيبها مفتوحة عند البوابة.</p>
+    <p class="fine" id="card-fine">صوّر الشاشة أو سيبها مفتوحة عند البوابة.</p>
   </div>
 </section>
 
@@ -164,6 +180,6 @@
   </div>
 </main>
 
-<script src="app2.js?v=750087a4"></script>
+<script src="app2.js?v=43894969"></script>
 </body>
 </html>

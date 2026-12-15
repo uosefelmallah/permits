@@ -88,7 +88,7 @@ for (const f of await fs.readdir(path.join(dataDir, 'cards'))) {
   if (f.endsWith('.json')) await fs.rm(path.join(dataDir, 'cards', f));
 }
 
-const index = { version: 2, people: [] };
+const index = { version: 2, meta: null, people: [] };
 const adminTrips = [];
 const legacy = { version: 1, kdf: { name: 'PBKDF2', hash: 'SHA-256', iterations: ITERATIONS }, trips: [] };
 
@@ -188,6 +188,13 @@ for (const trip of tripsFile.trips) {
     }));
   }
 }
+
+/* Year range for the birth-date picker: this year down past the oldest person. */
+const dobYears = tripsFile.trips.flatMap((t) => t.people.map((p) => p.dob)).filter(Boolean).map((d) => parseInt(d.slice(0, 4), 10));
+index.meta = {
+  maxYear: new Date().getFullYear(),
+  minYear: dobYears.length ? Math.min.apply(null, dobYears) - 2 : 1940
+};
 
 await fs.writeFile(path.join(dataDir, 'index.json'), JSON.stringify(index));
 await fs.writeFile(path.join(dataDir, 'admin.json'), JSON.stringify(await encrypt(supervisor.password, { trips: adminTrips })));

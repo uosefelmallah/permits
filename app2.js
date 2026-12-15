@@ -131,47 +131,59 @@
 
   function pad2(n) { return n < 10 ? '0' + n : String(n); }
 
-  /* Accepts ١٥/٣/١٩٧٠, 15-3-1970, 1970-03-15, 15 3 1970. When the order is
-     ambiguous we try both day/month/year and month/day/year. */
-  function dobCandidates(raw) {
-    var s = toAsciiDigits(raw).replace(/[\s\u00a0]+/g, ' ').trim();
-    if (!s) return [];
-    s = s.replace(/[\u060C\u066B\u066C،,]/g, '/')
-         .replace(/[.\-\u2013\u2014]/g, '/')
-         .replace(/\s*\/\s*/g, '/');
-    var parts = s.split('/').filter(function (x) { return x !== ''; });
-    if (parts.length !== 3) {
-      parts = s.split(' ').filter(function (x) { return x !== ''; });
-      if (parts.length !== 3) return [];
+  var MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+
+  function fillSelect(sel, firstLabel, items) {
+    sel.textContent = '';
+    var blank = el('option', null, firstLabel);
+    blank.value = '';
+    sel.appendChild(blank);
+    items.forEach(function (item) {
+      var o = el('option', null, item.label);
+      o.value = String(item.value);
+      sel.appendChild(o);
+    });
+  }
+
+  /* Day, month and year lists. Years run from this year down past the oldest
+     person on either roster, so every pilgrim can find their year. */
+  function buildDatePicker() {
+    var meta = state.meta || {};
+    var maxYear = meta.maxYear || new Date().getFullYear();
+    var minYear = meta.minYear || 1940;
+    var days = [];
+    for (var d = 1; d <= 31; d++) days.push({ value: d, label: arNum(d) });
+    var months = MONTHS.map(function (name, i) { return { value: i + 1, label: name }; });
+    var years = [];
+    for (var y = maxYear; y >= minYear; y--) years.push({ value: y, label: arNum(y) });
+    fillSelect(document.getElementById('dob-day'), 'يوم', days);
+    fillSelect(document.getElementById('dob-month'), 'شهر', months);
+    fillSelect(document.getElementById('dob-year'), 'سنة', years);
+  }
+
+  function selectedDob() {
+    var d = parseInt(document.getElementById('dob-day').value, 10);
+    var m = parseInt(document.getElementById('dob-month').value, 10);
+    var y = parseInt(document.getElementById('dob-year').value, 10);
+    if (!d || !m || !y) return null;
+    var probe = new Date(Date.UTC(y, m - 1, d));
+    if (probe.getUTCFullYear() !== y || probe.getUTCMonth() !== m - 1 || probe.getUTCDate() !== d) {
+      return { invalid: true };
     }
-    var out = [];
-    function push(y, m, d) {
-      y = parseInt(y, 10); m = parseInt(m, 10); d = parseInt(d, 10);
-      if (!(y >= 1900 && y <= 2026)) return;
-      if (!(m >= 1 && m <= 12)) return;
-      if (!(d >= 1 && d <= 31)) return;
-      var iso = y + '-' + pad2(m) + '-' + pad2(d);
-      if (out.indexOf(iso) === -1) out.push(iso);
+    return y + '-' + pad2(m) + '-' + pad2(d);
+  }
+
+  function updateGoState() {
+    var btn = document.getElementById('dob-go');
+    var factor = state.person ? state.person.factor : null;
+    if (factor === 'dob') {
+      var v = selectedDob();
+      btn.disabled = !(v && !v.invalid);
+    } else if (factor === 'number') {
+      btn.disabled = !document.getElementById('dob').value.trim();
+    } else {
+      btn.disabled = true;
     }
-    function year4(y) {
-      if (y.length === 4) return y;
-      if (y.length === 2) {
-        var n = parseInt(y, 10);
-        if (!(n >= 0 && n <= 99)) return null;
-        return String(n > 26 ? 1900 + n : 2000 + n);
-      }
-      return null;
-    }
-    if (parts[0].length === 4) {
-      var y = year4(parts[0]);
-      if (y) push(y, parts[1], parts[2]);
-      return out;
-    }
-    var yEnd = year4(parts[2]);
-    if (!yEnd) return out;
-    push(yEnd, parts[1], parts[0]);
-    push(yEnd, parts[0], parts[1]);
-    return out;
   }
 
   /* ---------- screens ---------- */
@@ -209,6 +221,8 @@
       return r.json();
     }).then(function (data) {
       state.people = (data && Array.isArray(data.people)) ? data.people : [];
+      state.meta = (data && data.meta) ? data.meta : null;
+      if (!state.pickerReady) { buildDatePicker(); state.pickerReady = true; }
       return state.people;
     });
   }
@@ -273,6 +287,7 @@
     } else {
       setMsg('dob-msg', '');
     }
+    updateGoState();
   }
 
   function pickPerson(p) {
@@ -281,26 +296,27 @@
     document.getElementById('dob').value = '';
     var factor = p.factor || null;
     var title = document.getElementById('dob-title');
-    var label = document.getElementById('dob-label');
+    var dateBox = document.getElementById('dob-date');
+    var numberBox = document.getElementById('dob-number-wrap');
+    var hint = document.getElementById('dob-hint');
     var input = document.getElementById('dob');
+    dateBox.hidden = factor !== 'dob';
+    numberBox.hidden = factor !== 'number';
     if (factor === 'dob') {
       title.textContent = 'تاريخ الميلاد';
-      label.textContent = 'تاريخ الميلاد';
-      input.placeholder = 'مثال ١٥/٣/١٩٧٠';
-      input.setAttribute('inputmode', 'numeric');
-      document.getElementById('dob-hint').textContent = 'اكتب تاريخ الميلاد عشان يفتح تصريحك.';
+      hint.textContent = 'اختار يوم وشهر وسنة الميلاد عشان يفتح تصريحك.';
+      document.getElementById('dob-day').value = '';
+      document.getElementById('dob-month').value = '';
+      document.getElementById('dob-year').value = '';
+    } else if (factor === 'number') {
+      title.textContent = 'رقم التأشيرة أو الجواز';
+      hint.textContent = 'اكتب الرقم اللي في تأشيرتك أو باسبورك عشان يفتح تصريحك.';
+      input.value = '';
     } else {
       title.textContent = 'مفيش تحقق لسه';
-      label.textContent = '';
-      document.getElementById('dob-hint').textContent = '';
+      hint.textContent = '';
     }
-    if (factor === 'number') {
-      title.textContent = 'رقم التأشيرة أو الجواز';
-      label.textContent = 'رقم التأشيرة أو رقم الجواز';
-      input.placeholder = 'اكتب الرقم زي ما هو في التأشيرة أو الباسبور';
-      input.setAttribute('inputmode', 'text');
-      document.getElementById('dob-hint').textContent = 'اكتب الرقم اللي في تأشيرتك أو باسبورك عشان يفتح تصريحك.';
-    }
+    updateGoState();
     paintDobState();
     show('dob');
     setTimeout(function () {
@@ -308,8 +324,7 @@
     }, 120);
   }
 
-  async function unlockPerson(person, raw) {
-    var cands = person.factor === 'dob' ? dobCandidates(raw) : numberCandidates(raw);
+  async function unlockPerson(person, cands) {
     if (!cands.length) return { error: 'format' };
     var res = await fetch('data/cards/' + person.id + '.json', { cache: 'no-store' });
     if (!res.ok) return { error: 'unavailable' };
@@ -634,19 +649,25 @@
       setMsg('dob-msg', 'المتصفح ده مش بيدعم فتح الصفحة. جرّب كروم أو سفاري.', true);
       return;
     }
-    var raw = document.getElementById('dob').value;
-    if (!raw.trim()) { setMsg('dob-msg', 'اكتب تاريخ الميلاد الأول.', true); return; }
+    var secrets;
+    if (person.factor === 'dob') {
+      var picked = selectedDob();
+      if (!picked) { setMsg('dob-msg', 'اختار اليوم والشهر والسنة الأول.', true); return; }
+      if (picked.invalid) { setMsg('dob-msg', 'التاريخ ده مش موجود في الشهر ده. راجع اليوم والشهر.', true); return; }
+      secrets = [picked];
+    } else {
+      secrets = numberCandidates(document.getElementById('dob').value);
+      if (!secrets.length) { setMsg('dob-msg', 'اكتب الرقم كامل الأول.', true); return; }
+    }
     busy('dob-go', true);
-    setMsg('dob-msg', 'بنتأكد من التاريخ...');
+    setMsg('dob-msg', 'بنتأكد من البيانات...');
     try {
-      var result = await unlockPerson(person, raw);
+      var result = await unlockPerson(person, secrets);
       if (result.card) {
         setTries(person.id, 0);
         showCard(result.card);
       } else if (result.error === 'format') {
-        setMsg('dob-msg', person.factor === 'dob'
-          ? 'مش قادرين نقرا التاريخ. اكتبه كده: ١٥/٣/١٩٧٠ أو 1970-03-15.'
-          : 'الرقم قصير أوي. اكتبه كامل زي ما هو في التأشيرة أو الباسبور.', true);
+        setMsg('dob-msg', 'البيانات مش مكتملة. راجعها وجرّب تاني.', true);
       } else if (result.error === 'unavailable') {
         setMsg('dob-msg', 'تعذّر تحميل التصريح. اتأكد من النت وجرّب تاني.', true);
       } else {
@@ -678,6 +699,12 @@
     if (payload.tripDate) bits.push(payload.tripDate);
     document.getElementById('card-lead').textContent = hasPermit ? bits.join(' • ') : (payload.name || '');
     document.getElementById('card-demo').hidden = !payload.demo;
+    var fine = document.getElementById('card-fine');
+    if (fine) {
+      fine.textContent = hasPermit
+        ? 'صوّر الشاشة أو سيبها مفتوحة عند البوابة.'
+        : 'لو محتاج حاجة، كلّم المشرف.';
+    }
     var body = document.getElementById('card-body');
     body.textContent = '';
     if (hasPermit) {
@@ -751,6 +778,14 @@
       busy('trip-pw-go', false);
     }
   });
+
+  ['dob-day', 'dob-month', 'dob-year'].forEach(function (id) {
+    document.getElementById(id).addEventListener('change', updateGoState);
+  });
+  document.getElementById('dob').addEventListener('input', updateGoState);
+
+  buildDatePicker();
+  state.pickerReady = true;
 
   document.getElementById('q').addEventListener('input', paintPermits);
 
