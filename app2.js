@@ -615,12 +615,11 @@
     var panel = el('div', 'panel');
     panel.id = pid;
     var inner = el('div', 'panel-inner');
-    var passData = {
-      tripTitle: (state.trip && state.trip.title) || p.tripTitle || '',
-      tripDate: (state.trip && state.trip.date) || p.tripDate || '',
-      sectionTitle: (state.section && state.section.title) || ''
-    };
+    var passData = {};
     for (var k in p) if (Object.prototype.hasOwnProperty.call(p, k)) passData[k] = p[k];
+    if (!passData.tripTitle) passData.tripTitle = (state.trip && state.trip.title) || '';
+    if (!passData.tripDate) passData.tripDate = (state.trip && state.trip.date) || '';
+    if (!passData.sectionTitle) passData.sectionTitle = (state.section && state.section.title) || '';
     inner.appendChild(passMarkup(passData));
     var close = el('button', 'close-btn', 'إغلاق');
     close.type = 'button';
