@@ -1,7 +1,7 @@
 /* Offline shell for the permit page: after one visit the page, its fonts and
    the names index open without a connection, and any card already opened stays
    readable at the gate. */
-var VERSION = 'meeza-v1';
+var VERSION = 'meeza-v2';
 var SHELL = [
   './',
   './index.html',
@@ -69,13 +69,25 @@ self.addEventListener('fetch', function (event) {
     return;
   }
 
-  /* Styles, scripts, fonts: cache first, refreshed in the background. */
+  /* Styles, scripts, fonts: the exact URL first (each deploy stamps a new
+     ?v=), so a new build is never masked by an older cache entry; the loose
+     match is only the offline fallback. */
   event.respondWith(
-    caches.match(request, { ignoreSearch: true }).then(function (hit) {
-      var network = fetch(request).then(function (response) {
+    caches.match(request).then(function (exact) {
+      if (exact) {
+        fetch(request).then(function (response) {
+          return cachePut(request, response);
+        }).catch(function () {});
+        return exact;
+      }
+      return fetch(request).then(function (response) {
         return cachePut(request, response);
-      }).catch(function () { return hit; });
-      return hit || network;
+      }).catch(function () {
+        return caches.match(request, { ignoreSearch: true }).then(function (loose) {
+          if (loose) return loose;
+          return Response.error();
+        });
+      });
     })
   );
 });
