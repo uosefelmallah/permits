@@ -272,7 +272,8 @@ button{font-family:inherit; cursor:pointer}
   display:inline-block; margin-bottom:10px; padding:6px 10px; font-size:14px;
   background:transparent; border:0; color:var(--brand-2); font-weight:600;
 }
-.roles{display:grid; gap:12px; margin-top:6px}
+.roles{display:grid; gap:12px; margin-top:18px}
+.role-btn strong{font-size:19px}
 .role-btn{
   display:flex; align-items:center; gap:13px; width:100%; text-align:start;
   padding:16px 15px; border:1.5px solid var(--line); border-radius:14px;
