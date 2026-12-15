@@ -615,7 +615,13 @@
     var panel = el('div', 'panel');
     panel.id = pid;
     var inner = el('div', 'panel-inner');
-    inner.appendChild(passMarkup(p));
+    var passData = {
+      tripTitle: (state.trip && state.trip.title) || p.tripTitle || '',
+      tripDate: (state.trip && state.trip.date) || p.tripDate || '',
+      sectionTitle: (state.section && state.section.title) || ''
+    };
+    for (var k in p) if (Object.prototype.hasOwnProperty.call(p, k)) passData[k] = p[k];
+    inner.appendChild(passMarkup(passData));
     var close = el('button', 'close-btn', 'إغلاق');
     close.type = 'button';
     inner.appendChild(close);

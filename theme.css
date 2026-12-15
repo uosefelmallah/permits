@@ -117,6 +117,11 @@ body.v2 .role-btn{
   box-shadow:0 2px 0 rgba(14,28,23,.03), 0 10px 24px rgba(14,28,23,.06);
   overflow:hidden;
 }
+body.v2 .role-btn::before{
+  content:"‹"; position:absolute; inset-inline-end:14px; top:50%; transform:translateY(-50%);
+  color:#9aa8a1; font-size:22px; line-height:1;
+}
+body.v2 .role-btn{padding-inline-end:34px}
 body.v2 .role-btn::after{
   content:""; position:absolute; inset-block:0; inset-inline-start:0; width:5px;
   background:linear-gradient(180deg,var(--gold),#e7cd78);
