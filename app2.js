@@ -351,6 +351,68 @@
     return s.length >= 5 ? [s] : [];
   }
 
+  /* ---------- saving the card ---------- */
+
+  function extFor(uri) {
+    if (/^data:image\/png/i.test(uri)) return '.png';
+    if (/^data:image\/svg\+xml/i.test(uri)) return '.svg';
+    if (/^data:image\/webp/i.test(uri)) return '.webp';
+    if (/^data:image\/gif/i.test(uri)) return '.gif';
+    return '.jpg';
+  }
+
+  /* Name + visit date, so the file is findable in Photos or Downloads. */
+  function cardFileName(p, uri) {
+    var name = String(p.name || '').replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, '-').replace(/^-+|-+$/g, '');
+    var date = String(p.visitDate || '').trim();
+    return 'تصريح-' + (name || 'معتمر') + (date ? '-' + date : '') + extFor(uri);
+  }
+
+  function dataUriToBlob(uri) {
+    var m = uri.match(/^data:([^;,]+)?(;base64)?,([\s\S]*)$/);
+    if (!m) return null;
+    var mime = m[1] || 'application/octet-stream';
+    if (m[2]) {
+      var bin = atob(m[3]);
+      var bytes = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return new Blob([bytes], { type: mime });
+    }
+    return new Blob([decodeURIComponent(m[3])], { type: mime });
+  }
+
+  function saveCard(button, p, uri) {
+    var name = cardFileName(p, uri);
+    try {
+      var blob = dataUriToBlob(uri);
+      if (!blob) throw new Error('no blob');
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = name;
+      a.rel = 'noopener';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 5000);
+      button.setAttribute('data-saved', name);
+      var label = button.textContent;
+      button.textContent = 'تم التحميل';
+      setTimeout(function () { button.textContent = label; }, 2500);
+    } catch (err) {
+      /* Fallback: open the image on its own so it can be saved by long-press. */
+      button.setAttribute('data-saved', 'opened:' + name);
+      window.open(uri, '_blank');
+    }
+  }
+
+  function downloadButton(p, uri) {
+    var b = el('button', 'download-btn', 'تحميل التصريح');
+    b.type = 'button';
+    b.addEventListener('click', function () { saveCard(b, p, uri); });
+    return b;
+  }
+
   /* ---------- permit rendering (shared with the supervisor list) ---------- */
 
   function permitBody(p) {
@@ -383,6 +445,7 @@
       im.decoding = 'async';
       shot.appendChild(im);
       body.appendChild(shot);
+      body.appendChild(downloadButton(p, img));
     } else {
       body.appendChild(el('div', 'barcode', 'الباركود بيظهر قبل الميعاد بساعتين'));
     }

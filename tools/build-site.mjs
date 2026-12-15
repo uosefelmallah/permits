@@ -108,6 +108,7 @@ for (const trip of tripsFile.trips) {
       sectionTitle: SECTION_TITLES[person.section],
       tripTitle: trip.title,
       tripDate: trip.date || '',
+      visitDate: trip.visitDate || '',
       demo: !!trip.demo,
       hasPermit: !!permit && !pending,
       pendingPermit: pending,
@@ -144,6 +145,7 @@ for (const trip of tripsFile.trips) {
         n: person.n,
         name: person.name,
         dob: person.dob,
+        visitDate: trip.visitDate || '',
         hasPermit: !!permit,
         pending: pending,
         permitName: permit ? (permit.permitName || null) : null,
@@ -162,6 +164,7 @@ for (const trip of tripsFile.trips) {
     id: trip.id,
     title: trip.title,
     date: trip.date || '',
+    visitDate: trip.visitDate || '',
     demo: !!trip.demo,
     sections: sections.map((s) => ({ key: s.key, title: s.title, count: s.permits.length, permits: s.permits }))
   };

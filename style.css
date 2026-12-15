@@ -326,3 +326,9 @@ button{font-family:inherit; cursor:pointer}
   background-size:5px 5px, 5px 5px; background-repeat:no-repeat;
 }
 .date-picker select:focus{outline:none; border-color:var(--brand-2); background-color:#fff; box-shadow:0 0 0 4px rgba(18,108,83,.12)}
+.download-btn{
+  display:block; width:100%; margin-top:10px; padding:13px 16px;
+  font-size:16px; font-weight:700; color:var(--brand);
+  background:#fff; border:1.5px solid var(--brand-2); border-radius:12px;
+}
+.download-btn:active{background:#eef5f1}
