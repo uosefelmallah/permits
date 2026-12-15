@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="theme-color" content="#08251c">
+<title>تصاريح المعتمرين</title>
+<link rel="stylesheet" href="style.css?v=317dc4bf">
+</head>
+<body>
+
+<section id="gate" class="gate">
+  <div class="gate-glow" aria-hidden="true"></div>
+  <div class="gate-card">
+    <div class="mark" aria-hidden="true"><span>Athar-Rawda</span></div>
+    <h1>تصاريح المعتمرين</h1>
+    <p class="lead">اكتب باسورد الرحلة اللي جالك من المنظم، وهتلاقي تصريحك بالاسم.</p>
+    <form id="gate-form" autocomplete="off">
+      <label for="pw">باسورد الرحلة</label>
+      <input id="pw" type="password" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" required>
+      <button id="go" class="primary" type="submit">
+        <span class="btn-label">دخول</span>
+        <span class="spinner" aria-hidden="true"></span>
+      </button>
+    </form>
+    <p id="msg" class="msg" role="status" aria-live="polite"></p>
+    <p class="fine">الباسورد بيختلف من رحلة لرحلة. لو مش شغال، اطلبه من اللي باعتلك اللينك.</p>
+  </div>
+</section>
+
+<main id="app" hidden>
+  <div class="appbar">
+    <div class="appbar-in">
+      <div class="appbar-top">
+        <div class="appbar-text">
+          <p class="eyebrow">تصاريح المعتمرين</p>
+          <h1 id="trip-name"></h1>
+          <p class="meta">
+            <span id="trip-count" class="chip"></span>
+            <span id="trip-meta"></span>
+          </p>
+        </div>
+        <button id="lock" class="ghost" type="button">خروج</button>
+      </div>
+      <div class="search">
+        <input id="q" type="search" placeholder="اكتب اسمك للبحث" autocomplete="off" aria-label="ابحث باسمك">
+        <span id="count" class="count" aria-live="polite"></span>
+      </div>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <p id="demo-banner" class="demo" hidden>نسخة تجريبية: البيانات وهمية للاختبار فقط، مش تصاريح حقيقية.</p>
+
+    <aside class="notice" id="notice">
+      <h2>قبل ما تمشي</h2>
+      <ul>
+        <li>لو باركودك لسه مظهرش يبقى ميعاد زيارتك ٨ وتلت، فاستنى تلت ساعه واعمل ريفريش هتلاقي الباركود ظهر</li>
+        <li>ميعاد زيارتك مكتوب على كارتك.</li>
+        <li>الباركود بيظهر قبل ميعادك بساعتين تقريباً.</li>
+        <li>اعمل تحديث للصفحة عشان تشوفه.</li>
+      </ul>
+    </aside>
+
+    <a class="jump" id="under1-link" href="under-1.html">
+      <span class="jump-badge" aria-hidden="true">٠</span>
+      <span class="jump-text">تصاريح المعتمرين الأقل من سنه</span>
+      <span class="jump-count" id="under1-count" hidden></span>
+      <span class="jump-arrow" aria-hidden="true">‹</span>
+    </a>
+
+    <div id="cards" class="cards"></div>
+    <p id="empty" class="empty" hidden>مفيش اسم مطابق. جرّب تكتب جزء من الاسم بس.</p>
+
+  </div>
+</main>
+
+<script src="app.js?v=67f4eb7d"></script>
+</body>
+</html>
