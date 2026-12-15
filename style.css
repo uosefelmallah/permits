@@ -266,3 +266,46 @@ button{font-family:inherit; cursor:pointer}
 }
 .empty-title{font-size:17px; font-weight:700; margin-bottom:6px}
 .empty-sub{font-size:14.5px; color:var(--ink-soft)}
+
+/* ---------- two-role system ---------- */
+.back{
+  display:inline-block; margin-bottom:10px; padding:6px 10px; font-size:14px;
+  background:transparent; border:0; color:var(--brand-2); font-weight:600;
+}
+.roles{display:grid; gap:12px; margin-top:6px}
+.role-btn{
+  display:flex; align-items:center; gap:13px; width:100%; text-align:start;
+  padding:16px 15px; border:1.5px solid var(--line); border-radius:14px;
+  background:#fbfcfa; color:var(--ink);
+  transition:border-color .15s, background .15s, transform .12s;
+}
+.role-btn:active{transform:translateY(1px); background:#f4f8f4}
+@media (hover:hover){.role-btn:hover{border-color:var(--brand-2)}}
+.role-ico{
+  flex:none; width:44px; height:44px; border-radius:12px; display:grid; place-items:center;
+  background:linear-gradient(180deg,#eaf3ee,#dfeee7); color:var(--brand);
+  font-weight:700; font-size:15px;
+}
+.role-txt{display:flex; flex-direction:column; gap:2px}
+.role-txt strong{font-size:17px}
+.role-txt small{font-size:13.5px; color:var(--ink-soft); line-height:1.5}
+.results{display:grid; gap:8px; margin-top:14px}
+.result{
+  width:100%; text-align:start; padding:12px 14px; font-size:16px; font-weight:600;
+  border:1.5px solid var(--line); border-radius:12px; background:#fff; color:var(--ink);
+}
+.result:active{background:#f4f8f4}
+.result mark,.card-body mark{background:linear-gradient(180deg,transparent 55%, #ffe9a3 55%); color:inherit; padding:0 2px; border-radius:3px}
+.trips{display:grid; gap:10px; margin-top:6px}
+.trip-row{
+  display:flex; align-items:center; justify-content:space-between; gap:10px; width:100%;
+  padding:15px 14px; border:1.5px solid var(--line); border-radius:14px;
+  background:#fbfcfa; color:var(--ink); text-align:start;
+}
+.trip-row:active{background:#f4f8f4}
+.trip-text{display:flex; flex-direction:column; gap:3px}
+.trip-text strong{font-size:16.5px}
+.trip-text small{font-size:13.5px; color:var(--ink-soft)}
+.trip-arrow{color:var(--ink-soft); font-size:20px; line-height:1}
+.card-body{display:grid; gap:10px}
+.card-body .notice{margin:0}

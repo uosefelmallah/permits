@@ -1,0 +1,747 @@
+/* Two-role permit page.
+   - Pilgrim: name search over data/index.json (public names), then date of birth.
+     Each person's card is its own AES-GCM blob in data/cards/<id>.json, keyed from
+     PBKDF2(name + "|" + ISO birth date). No date, no card.
+   - Supervisor: data/admin.json (trip table) under the supervisor password, then
+     data/trips/<id>.json (that trip's permits) under the trip password.
+   Nothing decrypts without the matching password or birth date. */
+(function () {
+  'use strict';
+
+  var INDEX_URL = 'data/index.json';
+  var ADMIN_URL = 'data/admin.json';
+  var FALLBACK_ITERATIONS = 310000;
+  var MAX_TRIES = 3;
+  var enc = new TextEncoder();
+  var dec = new TextDecoder();
+
+  var state = { people: null, person: null, trips: null, trip: null, permits: [] };
+  var openEl = null;
+
+  /* ---------- crypto ---------- */
+
+  function b64ToBytes(b64) {
+    var bin = atob(b64);
+    var out = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
+  function normalizePassword(pw) {
+    return String(pw || '').normalize('NFC').replace(/\u00a0/g, ' ').trim();
+  }
+
+  async function deriveKey(password, salt, iterations) {
+    var base = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveKey']);
+    return crypto.subtle.deriveKey(
+      { name: 'PBKDF2', salt: b64ToBytes(salt), iterations: iterations, hash: 'SHA-256' },
+      base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']
+    );
+  }
+
+  async function decryptEntry(password, entry) {
+    var key = await deriveKey(password, entry.salt, entry.iterations || FALLBACK_ITERATIONS);
+    var plain = await crypto.subtle.decrypt(
+      { name: 'AES-GCM', iv: b64ToBytes(entry.iv), tagLength: 128 }, key, b64ToBytes(entry.ct)
+    );
+    return JSON.parse(dec.decode(plain));
+  }
+
+  function hasWebCrypto() {
+    return !!(window.crypto && crypto.subtle);
+  }
+
+  /* ---------- text ---------- */
+
+  var AR_DIGITS = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+  function arNum(n) {
+    return String(n).replace(/[0-9]/g, function (d) { return AR_DIGITS[+d]; });
+  }
+
+  function arNorm(s) {
+    return String(s == null ? '' : s).toLowerCase()
+      .replace(/[\u064B-\u0652\u0670\u0640\u06D6-\u06ED]/g, '')
+      .replace(/[\u0623\u0625\u0622\u0671]/g, '\u0627')
+      .replace(/\u0649/g, '\u064A')
+      .replace(/\u06CC/g, '\u064A')
+      .replace(/\u06A9/g, '\u0643')
+      .replace(/\u0629/g, '\u0647')
+      .replace(/\u0624/g, '\u0648')
+      .replace(/\u0626/g, '\u064A')
+      .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function normKey(s) { return arNorm(s).replace(/\s+/g, ''); }
+
+  /* Tolerant match: accents, hamza forms, ة/ه, ى/ي and spacing all collapse, so
+     "عبد المجيد" and "عبدالمجيد" both find the same person. */
+  function matches(name, q) {
+    if (!q) return false;
+    if (arNorm(name).indexOf(q) !== -1) return true;
+    var qk = normKey(q);
+    return qk.length > 0 && normKey(name).indexOf(qk) !== -1;
+  }
+
+  function highlight(name, query) {
+    var frag = document.createDocumentFragment();
+    if (!query) { frag.appendChild(document.createTextNode(name)); return frag; }
+    var normName = arNorm(name);
+    var idx = normName.indexOf(query);
+    if (idx === -1) { frag.appendChild(document.createTextNode(name)); return frag; }
+    var words = String(name).split(/\s+/);
+    var normPos = 0, startWord = -1, endWord = -1;
+    for (var i = 0; i < words.length; i++) {
+      var w = arNorm(words[i]);
+      if (w === '') continue;
+      var wStart = normPos, wEnd = normPos + w.length;
+      if (startWord === -1 && idx < wEnd && idx >= wStart) startWord = i;
+      if (idx + query.length <= wEnd && idx + query.length > wStart) { endWord = i; break; }
+      normPos = wEnd + 1;
+    }
+    if (startWord === -1 || endWord === -1) { frag.appendChild(document.createTextNode(name)); return frag; }
+    if (startWord > 0) frag.appendChild(document.createTextNode(words.slice(0, startWord).join(' ') + ' '));
+    var mark = document.createElement('mark');
+    mark.textContent = words.slice(startWord, endWord + 1).join(' ');
+    frag.appendChild(mark);
+    if (endWord < words.length - 1) frag.appendChild(document.createTextNode(' ' + words.slice(endWord + 1).join(' ')));
+    return frag;
+  }
+
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  }
+
+  /* ---------- date of birth ---------- */
+
+  var AR_D = '٠١٢٣٤٥٦٧٨٩';
+  var FA_D = '۰۱۲۳۴۵۶۷۸۹';
+
+  function toAsciiDigits(s) {
+    return String(s).replace(/[٠-٩۰-۹]/g, function (ch) {
+      var i = AR_D.indexOf(ch);
+      if (i === -1) i = FA_D.indexOf(ch);
+      return i === -1 ? ch : String(i);
+    });
+  }
+
+  function pad2(n) { return n < 10 ? '0' + n : String(n); }
+
+  /* Accepts ١٥/٣/١٩٧٠, 15-3-1970, 1970-03-15, 15 3 1970. When the order is
+     ambiguous we try both day/month/year and month/day/year. */
+  function dobCandidates(raw) {
+    var s = toAsciiDigits(raw).replace(/[\s\u00a0]+/g, ' ').trim();
+    if (!s) return [];
+    s = s.replace(/[\u060C\u066B\u066C،,]/g, '/')
+         .replace(/[.\-\u2013\u2014]/g, '/')
+         .replace(/\s*\/\s*/g, '/');
+    var parts = s.split('/').filter(function (x) { return x !== ''; });
+    if (parts.length !== 3) {
+      parts = s.split(' ').filter(function (x) { return x !== ''; });
+      if (parts.length !== 3) return [];
+    }
+    var out = [];
+    function push(y, m, d) {
+      y = parseInt(y, 10); m = parseInt(m, 10); d = parseInt(d, 10);
+      if (!(y >= 1900 && y <= 2026)) return;
+      if (!(m >= 1 && m <= 12)) return;
+      if (!(d >= 1 && d <= 31)) return;
+      var iso = y + '-' + pad2(m) + '-' + pad2(d);
+      if (out.indexOf(iso) === -1) out.push(iso);
+    }
+    function year4(y) {
+      if (y.length === 4) return y;
+      if (y.length === 2) {
+        var n = parseInt(y, 10);
+        if (!(n >= 0 && n <= 99)) return null;
+        return String(n > 26 ? 1900 + n : 2000 + n);
+      }
+      return null;
+    }
+    if (parts[0].length === 4) {
+      var y = year4(parts[0]);
+      if (y) push(y, parts[1], parts[2]);
+      return out;
+    }
+    var yEnd = year4(parts[2]);
+    if (!yEnd) return out;
+    push(yEnd, parts[1], parts[0]);
+    push(yEnd, parts[0], parts[1]);
+    return out;
+  }
+
+  /* ---------- screens ---------- */
+
+  var SCREENS = ['role', 'pilgrim', 'dob', 'card', 'admin', 'trips', 'section', 'trip-pw', 'permits'];
+
+  function show(name) {
+    SCREENS.forEach(function (s) {
+      var node = document.getElementById('screen-' + s);
+      if (node) node.hidden = (s !== name);
+    });
+    window.scrollTo(0, 0);
+  }
+
+  function setMsg(id, text, isErr) {
+    var node = document.getElementById(id);
+    if (!node) return;
+    node.textContent = text || '';
+    node.className = 'msg' + (isErr ? ' err' : '');
+  }
+
+  function busy(buttonId, on) {
+    var b = document.getElementById(buttonId);
+    if (!b) return;
+    b.disabled = on;
+    b.classList.toggle('busy', on);
+  }
+
+  /* ---------- pilgrim ---------- */
+
+  function loadIndex() {
+    if (state.people) return Promise.resolve(state.people);
+    return fetch(INDEX_URL, { cache: 'no-store' }).then(function (r) {
+      if (!r.ok) throw new Error('index-unavailable');
+      return r.json();
+    }).then(function (data) {
+      state.people = (data && Array.isArray(data.people)) ? data.people : [];
+      return state.people;
+    });
+  }
+
+  function renderResults(q) {
+    var box = document.getElementById('name-results');
+    box.textContent = '';
+    if (q.length < 2) {
+      setMsg('name-msg', q ? 'كمّل حرف كمان.' : '');
+      return;
+    }
+    setMsg('name-msg', 'بندوّر...');
+    loadIndex().then(function (people) {
+      var hits = people.filter(function (p) { return matches(p.name, q); });
+      box.textContent = '';
+      if (!hits.length) {
+        setMsg('name-msg', 'مفيش اسم مطابق. اكتب الاسم كامل زي التصريح، أو كلّم المشرف.', true);
+        return;
+      }
+      setMsg('name-msg', hits.length === 1
+        ? 'لقينا اسم واحد مطابق. دوس عليه.'
+        : arNum(hits.length) + ' أسماء مطابقة. دوس على اسمك.');
+      hits.slice(0, 15).forEach(function (p) {
+        var b = el('button', 'result');
+        b.type = 'button';
+        b.appendChild(highlight(p.name, q));
+        b.addEventListener('click', function () { pickPerson(p); });
+        box.appendChild(b);
+      });
+      if (hits.length > 15) box.appendChild(el('p', 'fine', 'في نتايج أكتر، كمّل الاسم شوية.'));
+    }).catch(function () {
+      setMsg('name-msg', 'تعذّر تحميل اللستة. اتأكد من النت وجرّب تاني.', true);
+    });
+  }
+
+  function triesKey(id) { return 'pm-tries-' + id; }
+  function getTries(id) {
+    try { return parseInt(localStorage.getItem(triesKey(id)) || '0', 10) || 0; } catch (e) { return 0; }
+  }
+  function setTries(id, n) {
+    try { localStorage.setItem(triesKey(id), String(n)); } catch (e) {}
+  }
+
+  function dobLocked(id) { return getTries(id) >= MAX_TRIES; }
+
+  function paintDobState() {
+    var person = state.person;
+    var form = document.getElementById('dob-form');
+    var factor = person.factor || null;
+    if (!factor) {
+      form.hidden = true;
+      setMsg('dob-msg', 'لقينا اسمك، بس التحقق من التصريح مش متاح لسه للرحلة دي. كلّم المشرف وهو يديك تصريحك.', true);
+      return;
+    }
+    var locked = dobLocked(person.id);
+    form.hidden = locked;
+    if (locked) {
+      setMsg('dob-msg', 'البيانات غلطت ' + arNum(MAX_TRIES) + ' مرات. كلّم المشرف وهو يفتحلك تصريحك.', true);
+    } else {
+      setMsg('dob-msg', '');
+    }
+  }
+
+  function pickPerson(p) {
+    state.person = p;
+    document.getElementById('dob-name').textContent = p.name;
+    document.getElementById('dob').value = '';
+    var factor = p.factor || null;
+    var title = document.getElementById('dob-title');
+    var label = document.getElementById('dob-label');
+    var input = document.getElementById('dob');
+    if (factor === 'dob') {
+      title.textContent = 'تاريخ الميلاد';
+      label.textContent = 'تاريخ الميلاد';
+      input.placeholder = 'يوم / شهر / سنة — مثال ١٥/٣/١٩٧٠';
+      input.setAttribute('inputmode', 'numeric');
+      document.getElementById('dob-hint').textContent = 'اكتب تاريخ الميلاد عشان يفتح تصريحك.';
+    } else if (factor === 'number') {
+      title.textContent = 'رقم التأشيرة أو الجواز';
+      label.textContent = 'رقم التأشيرة أو رقم الجواز';
+      input.placeholder = 'اكتب الرقم زي ما هو في التأشيرة أو الباسبور';
+      input.setAttribute('inputmode', 'text');
+      document.getElementById('dob-hint').textContent = 'اكتب الرقم اللي في تأشيرتك أو باسبورك عشان يفتح تصريحك.';
+    }
+    paintDobState();
+    show('dob');
+    setTimeout(function () {
+      if (factor && !dobLocked(p.id)) input.focus();
+    }, 120);
+  }
+
+  async function unlockPerson(person, raw) {
+    var cands = person.factor === 'dob' ? dobCandidates(raw) : numberCandidates(raw);
+    if (!cands.length) return { error: 'format' };
+    var res = await fetch('data/cards/' + person.id + '.json', { cache: 'no-store' });
+    if (!res.ok) return { error: 'unavailable' };
+    var entry = await res.json();
+    var variants = Array.isArray(entry.variants) ? entry.variants : [entry];
+    var base = arNorm(person.name);
+    var attempts = [];
+    variants.forEach(function (variant) {
+      cands.forEach(function (secret) {
+        attempts.push(decryptEntry(base + '|' + secret, variant).then(function (payload) {
+          return payload;
+        }).catch(function () { return null; }));
+      });
+    });
+    var results = await Promise.all(attempts);
+    for (var i = 0; i < results.length; i++) if (results[i]) return { card: results[i] };
+    return { error: 'wrong' };
+  }
+
+  /* A visa or passport number as the second factor: strip spaces and dashes,
+     upper-case the letters. */
+  function numberCandidates(raw) {
+    var s = toAsciiDigits(raw).toUpperCase().replace(/[\s\-\u2013\u2014]/g, '');
+    return s.length >= 5 ? [s] : [];
+  }
+
+  /* ---------- permit rendering (shared with the supervisor list) ---------- */
+
+  function permitBody(p) {
+    var body = el('div', 'permit-body');
+    var rows = [];
+    if (p.dob) rows.push(['تاريخ الميلاد', p.dob]);
+    if (p.slot) rows.push(['ميعاد الزيارة', p.slot]);
+    if (p.permit_no) rows.push(['رقم التصريح', p.permit_no]);
+    if (p.group) rows.push(['المجموعة', p.group]);
+    if (p.note) rows.push(['ملاحظة', p.note]);
+    if (rows.length) {
+      var dl = el('dl', 'rows');
+      rows.forEach(function (r) {
+        var row = el('div', 'row');
+        row.appendChild(el('dt', null, r[0]));
+        row.appendChild(el('dd', null, r[1]));
+        dl.appendChild(row);
+      });
+      body.appendChild(dl);
+    }
+
+    var img = p.barcode && (p.barcode.img || p.barcode.image);
+    if (img) {
+      var shot = el('div', 'permit-shot');
+      var im = el('img');
+      im.src = img;
+      im.alt = 'تصريح ' + (p.name || '');
+      im.loading = 'lazy';
+      im.decoding = 'async';
+      shot.appendChild(im);
+      body.appendChild(shot);
+    } else {
+      body.appendChild(el('div', 'barcode', 'الباركود بيظهر قبل الميعاد بساعتين'));
+    }
+    return body;
+  }
+
+  var SVG_NS = 'http://www.w3.org/2000/svg';
+  function chevron() {
+    var s = document.createElementNS(SVG_NS, 'svg');
+    s.setAttribute('viewBox', '0 0 24 24');
+    s.setAttribute('width', '20');
+    s.setAttribute('height', '20');
+    s.setAttribute('fill', 'none');
+    s.setAttribute('stroke', 'currentColor');
+    s.setAttribute('stroke-width', '2.4');
+    s.setAttribute('stroke-linecap', 'round');
+    s.setAttribute('stroke-linejoin', 'round');
+    s.setAttribute('aria-hidden', 'true');
+    var path = document.createElementNS(SVG_NS, 'path');
+    path.setAttribute('d', 'M6 9l6 6 6-6');
+    s.appendChild(path);
+    return s;
+  }
+
+  function keepInView(head) {
+    setTimeout(function () {
+      var bar = document.querySelector('#screen-permits .appbar');
+      var limit = bar ? bar.getBoundingClientRect().bottom : 0;
+      var r = head.getBoundingClientRect();
+      var slack = 8;
+      if (r.top < limit + slack || r.top > window.innerHeight * 0.35) {
+        var target = r.top + window.scrollY - limit - slack;
+        window.scrollTo({ top: Math.max(0, target), behavior: 'smooth' });
+      }
+    }, 40);
+  }
+
+  function setOpen(person, open) {
+    if (open === person.classList.contains('open')) return;
+    if (open && openEl && openEl !== person) setOpen(openEl, false);
+
+    var panel = person.querySelector('.panel');
+    var head = person.querySelector('.person-head');
+    if (!panel || !head) return;
+
+    if (open) {
+      person.classList.add('open');
+      head.setAttribute('aria-expanded', 'true');
+      openEl = person;
+      panel.style.height = panel.scrollHeight + 'px';
+      panel.addEventListener('transitionend', function onEnd(e) {
+        if (e.propertyName !== 'height') return;
+        panel.removeEventListener('transitionend', onEnd);
+        if (person.classList.contains('open')) panel.style.height = 'auto';
+      });
+      var im = panel.querySelector('img');
+      if (im && !im.complete) {
+        im.addEventListener('load', function () {
+          if (person.classList.contains('open')) panel.style.height = 'auto';
+        }, { once: true });
+      }
+    } else {
+      person.classList.remove('open');
+      head.setAttribute('aria-expanded', 'false');
+      panel.style.height = panel.scrollHeight + 'px';
+      void panel.offsetHeight;
+      panel.style.height = '0px';
+      if (openEl === person) openEl = null;
+    }
+    keepInView(head);
+  }
+
+  function renderPerson(p, index, query) {
+    var person = el('article', 'person');
+    person.style.animationDelay = Math.min(index, 14) * 30 + 'ms';
+    var pid = 'permit-' + (p.n != null ? p.n : index);
+
+    var head = el('button', 'person-head');
+    head.type = 'button';
+    head.setAttribute('aria-expanded', 'false');
+    head.setAttribute('aria-controls', pid);
+    if (p.n != null) head.appendChild(el('span', 'num', arNum(p.n)));
+    var name = el('span', 'person-name');
+    name.appendChild(highlight(p.name || '', query));
+    head.appendChild(name);
+    var chev = el('span', 'chev');
+    chev.appendChild(chevron());
+    head.appendChild(chev);
+    person.appendChild(head);
+
+    var panel = el('div', 'panel');
+    panel.id = pid;
+    var inner = el('div', 'panel-inner');
+    inner.appendChild(permitBody(p));
+    var close = el('button', 'close-btn', 'إغلاق');
+    close.type = 'button';
+    inner.appendChild(close);
+    panel.appendChild(inner);
+    person.appendChild(panel);
+
+    head.addEventListener('click', function () {
+      setOpen(person, !person.classList.contains('open'));
+    });
+    close.addEventListener('click', function () { setOpen(person, false); });
+    return person;
+  }
+
+  function paintPermits() {
+    var raw = document.getElementById('q').value;
+    var q = arNorm(raw);
+    var box = document.getElementById('cards');
+    box.textContent = '';
+    openEl = null;
+    var shown = 0;
+    state.permits.forEach(function (p) {
+      if (q && !matches(p.name || '', q)) return;
+      box.appendChild(renderPerson(p, shown, q));
+      shown++;
+    });
+    var emptyNode = document.getElementById('empty');
+    emptyNode.textContent = state.emptyMsg || 'مفيش اسم مطابق. جرّب تكتب جزء من الاسم بس.';
+    emptyNode.hidden = shown !== 0;
+    document.getElementById('count').textContent = q
+      ? arNum(shown) + ' من ' + arNum(state.permits.length)
+      : arNum(state.permits.length) + ' معتمر';
+  }
+
+  /* ---------- supervisor ---------- */
+
+  function renderTrips(trips) {
+    var box = document.getElementById('trip-list');
+    box.textContent = '';
+    if (!trips.length) {
+      box.appendChild(el('p', 'fine', 'مفيش رحلات متسجلة.'));
+      return;
+    }
+    trips.forEach(function (trip) {
+      var row = el('button', 'trip-row');
+      row.type = 'button';
+      var text = el('span', 'trip-text');
+      text.appendChild(el('strong', null, trip.title || 'رحلة'));
+      var bits = [];
+      if (trip.date) bits.push(trip.date);
+      bits.push(arNum(trip.count || 0) + ' معتمر');
+      text.appendChild(el('small', null, bits.join(' • ')));
+      row.appendChild(text);
+      row.appendChild(el('span', 'trip-arrow', '‹'));
+      row.addEventListener('click', function () { chooseTrip(trip); });
+      box.appendChild(row);
+    });
+  }
+
+  function chooseTrip(trip) {
+    state.trip = trip;
+    document.getElementById('trip-pw-title').textContent = trip.title || 'باسورد الرحلة';
+    document.getElementById('trip-pw').value = '';
+    setMsg('trip-pw-msg', '');
+    show('trip-pw');
+    setTimeout(function () { document.getElementById('trip-pw').focus(); }, 120);
+  }
+
+  /* After the trip password: the section choice (نساء / رجال). */
+  function renderSections(trip) {
+    var box = document.getElementById('section-list');
+    box.textContent = '';
+    var sections = Array.isArray(trip.sections) ? trip.sections : [];
+    document.getElementById('section-lead').textContent = (trip.title || '') + ' — اختار القسم.';
+    sections.forEach(function (sec) {
+      var all = Array.isArray(sec.permits) ? sec.permits : [];
+      var withPermit = all.filter(function (p) { return p.hasPermit; }).length;
+      var b = el('button', 'role-btn');
+      b.type = 'button';
+      b.appendChild(el('span', 'role-ico', arNum(withPermit)));
+      var text = el('span', 'role-txt');
+      text.appendChild(el('strong', null, sec.title || sec.key));
+      text.appendChild(el('small', null, withPermit === 0
+        ? arNum(all.length) + ' اسم — مفيش تصاريح لسه'
+        : arNum(withPermit) + ' تصريح من ' + arNum(all.length) + ' اسم'));
+      b.appendChild(text);
+      b.addEventListener('click', function () { showSection(sec); });
+      box.appendChild(b);
+    });
+  }
+
+  function showSection(sec) {
+    state.section = sec;
+    var all = Array.isArray(sec.permits) ? sec.permits : [];
+    var withPermit = all.filter(function (p) { return p.hasPermit; });
+    state.permits = withPermit;
+    state.emptyMsg = withPermit.length
+      ? 'مفيش اسم مطابق. جرّب تكتب جزء من الاسم بس.'
+      : 'مفيش تصاريح في قسم ' + (sec.title || '') + ' لسه.';
+
+    document.getElementById('section-name').textContent = 'لوحة المشرف — ' + (sec.title || '');
+    document.getElementById('trip-name').textContent = state.trip ? (state.trip.title || 'تصاريح الرحلة') : 'تصاريح الرحلة';
+    document.getElementById('trip-count').textContent = arNum(withPermit.length) + ' تصريح';
+    var bits = [];
+    if (state.trip && state.trip.date) bits.push(state.trip.date);
+    if (all.length > withPermit.length) bits.push(arNum(all.length - withPermit.length) + ' اسم لسه من غير تصريح');
+    document.getElementById('trip-meta').textContent = bits.join(' • ');
+    document.getElementById('demo-banner').hidden = !(state.trip && state.trip.demo);
+    document.getElementById('q').value = '';
+    show('permits');
+    paintPermits();
+  }
+
+  /* ---------- events ---------- */
+
+  function backTo(target) {
+    if (target === 'role') {
+      state.person = null;
+      document.getElementById('name').value = '';
+      document.getElementById('name-results').textContent = '';
+      setMsg('name-msg', '');
+    }
+    if (target === 'pilgrim') {
+      setMsg('dob-msg', '');
+      document.getElementById('dob').value = '';
+    }
+    if (target === 'trips' && !state.trips) target = 'role';
+    show(target);
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll('[data-back]'), function (b) {
+    b.addEventListener('click', function () { backTo(b.getAttribute('data-back')); });
+  });
+
+  document.getElementById('role-pilgrim').addEventListener('click', function () {
+    show('pilgrim');
+    setTimeout(function () { document.getElementById('name').focus(); }, 120);
+    loadIndex().catch(function () {});
+  });
+
+  document.getElementById('role-admin').addEventListener('click', function () {
+    document.getElementById('admin-pw').value = '';
+    setMsg('admin-msg', '');
+    show('admin');
+    setTimeout(function () { document.getElementById('admin-pw').focus(); }, 120);
+  });
+
+  var nameInput = document.getElementById('name');
+  var debounce = null;
+  nameInput.addEventListener('input', function () {
+    clearTimeout(debounce);
+    var q = arNorm(nameInput.value);
+    debounce = setTimeout(function () { renderResults(q); }, 180);
+  });
+
+  document.getElementById('name-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    clearTimeout(debounce);
+    renderResults(arNorm(nameInput.value));
+  });
+
+  document.getElementById('dob-form').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    var person = state.person;
+    if (!person) return;
+    if (dobLocked(person.id)) { paintDobState(); return; }
+    if (!hasWebCrypto()) {
+      setMsg('dob-msg', 'المتصفح ده مش بيدعم فتح الصفحة. جرّب كروم أو سفاري.', true);
+      return;
+    }
+    var raw = document.getElementById('dob').value;
+    if (!raw.trim()) { setMsg('dob-msg', 'اكتب تاريخ الميلاد الأول.', true); return; }
+    busy('dob-go', true);
+    setMsg('dob-msg', 'بنتأكد من التاريخ...');
+    try {
+      var result = await unlockPerson(person, raw);
+      if (result.card) {
+        setTries(person.id, 0);
+        showCard(result.card);
+      } else if (result.error === 'format') {
+        setMsg('dob-msg', person.factor === 'dob'
+          ? 'مش قادرين نقرا التاريخ. اكتبه كده: ١٥/٣/١٩٧٠ أو 1970-03-15.'
+          : 'الرقم قصير أوي. اكتبه كامل زي ما هو في التأشيرة أو الباسبور.', true);
+      } else if (result.error === 'unavailable') {
+        setMsg('dob-msg', 'تعذّر تحميل التصريح. اتأكد من النت وجرّب تاني.', true);
+      } else {
+        var n = getTries(person.id) + 1;
+        setTries(person.id, n);
+        if (n >= MAX_TRIES) {
+          paintDobState();
+        } else {
+          var left = MAX_TRIES - n;
+          setMsg('dob-msg', (person.factor === 'dob' ? 'التاريخ مش مطابق.' : 'الرقم مش مطابق.')
+            + ' فاضل ' + arNum(left) + ' محاولة، وبعدها كلّم المشرف.', true);
+        }
+      }
+    } catch (err) {
+      setMsg('dob-msg', 'حصلت مشكلة. جرّب تاني.', true);
+    } finally {
+      busy('dob-go', false);
+    }
+  });
+
+  function showCard(payload) {
+    var hasPermit = payload.hasPermit !== false;
+    document.getElementById('card-title').textContent = hasPermit ? (payload.name || 'تصريحك') : 'تصريحك لسه مجاش';
+    var bits = [];
+    if (payload.tripTitle) bits.push(payload.tripTitle);
+    if (payload.tripDate) bits.push(payload.tripDate);
+    document.getElementById('card-lead').textContent = hasPermit ? bits.join(' • ') : (payload.name || '');
+    document.getElementById('card-demo').hidden = !payload.demo;
+    var body = document.getElementById('card-body');
+    body.textContent = '';
+    if (hasPermit) {
+      body.appendChild(permitBody(payload));
+    } else {
+      var note = el('div', 'notice');
+      note.appendChild(el('h2', null, 'مفيش تصريح باسمك لسه'));
+      var ul = el('ul');
+      ul.appendChild(el('li', null, 'اسمك موجود في ' + (payload.tripTitle || 'الرحلة') + '، بس التصريح لسه مجاش.'));
+      ul.appendChild(el('li', null, 'كلّم المشرف قبل ميعاد الزيارة وهو يظبطهولك.'));
+      ul.appendChild(el('li', null, 'متحاولش تاني من هنا، المشرف هو اللي بيقدر يظبطها.'));
+      note.appendChild(ul);
+      body.appendChild(note);
+    }
+    show('card');
+  }
+
+  document.getElementById('admin-form').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    if (!hasWebCrypto()) {
+      setMsg('admin-msg', 'المتصفح ده مش بيدعم فتح الصفحة. جرّب كروم أو سفاري.', true);
+      return;
+    }
+    var pw = normalizePassword(document.getElementById('admin-pw').value);
+    if (!pw) return;
+    busy('admin-go', true);
+    setMsg('admin-msg', 'بنجهّز الرحلات...');
+    try {
+      var res = await fetch(ADMIN_URL, { cache: 'no-store' });
+      if (!res.ok) throw new Error('admin-unavailable');
+      var entry = await res.json();
+      var data = await decryptEntry(pw, entry);
+      state.trips = Array.isArray(data.trips) ? data.trips : [];
+      renderTrips(state.trips);
+      document.getElementById('admin-pw').value = '';
+      setMsg('admin-msg', '');
+      show('trips');
+    } catch (err) {
+      setMsg('admin-msg', 'الباسورد مش صح. راجعه وجرّب تاني.', true);
+    } finally {
+      busy('admin-go', false);
+    }
+  });
+
+  document.getElementById('trip-pw-form').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    var trip = state.trip;
+    if (!trip) return;
+    var pw = normalizePassword(document.getElementById('trip-pw').value);
+    if (!pw) return;
+    busy('trip-pw-go', true);
+    setMsg('trip-pw-msg', 'بنفتح التصاريح...');
+    try {
+      var res = await fetch('data/trips/' + trip.id + '.json', { cache: 'no-store' });
+      if (!res.ok) throw new Error('trip-unavailable');
+      var entry = await res.json();
+      var data = await decryptEntry(pw, entry);
+      document.getElementById('trip-pw').value = '';
+      setMsg('trip-pw-msg', '');
+      state.trip = data;
+      renderSections(data);
+      show('section');
+    } catch (err) {
+      setMsg('trip-pw-msg', 'الباسورد مش صح. راجعه وجرّب تاني.', true);
+    } finally {
+      busy('trip-pw-go', false);
+    }
+  });
+
+  document.getElementById('q').addEventListener('input', paintPermits);
+
+  document.getElementById('lock').addEventListener('click', function () {
+    state.trip = null;
+    state.permits = [];
+    document.getElementById('cards').textContent = '';
+    document.getElementById('trip-pw').value = '';
+    setMsg('trip-pw-msg', '');
+    show('role');
+  });
+
+  show('role');
+})();
