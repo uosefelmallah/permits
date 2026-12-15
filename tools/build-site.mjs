@@ -99,6 +99,9 @@ for (const trip of tripsFile.trips) {
   for (const person of trip.people) {
     const id = 'p-' + (await sha256hex(trip.id + '|' + person.section + '|' + person.n + '|' + nk(person.name))).slice(0, 12);
     const permit = person.permit || null;
+    /* A permit whose name does not exactly match the roster line stays with the
+       supervisor but is not attached to the pilgrim until someone confirms it. */
+    const pending = !!(permit && permit.pending);
     const payload = {
       name: person.name,
       section: person.section,
@@ -106,7 +109,9 @@ for (const trip of tripsFile.trips) {
       tripTitle: trip.title,
       tripDate: trip.date || '',
       demo: !!trip.demo,
-      hasPermit: !!permit,
+      hasPermit: !!permit && !pending,
+      pendingPermit: pending,
+      pendingName: pending ? (permit.permitName || null) : null,
       n: permit ? permit.n : null,
       slot: permit && permit.slot ? permit.slot : null,
       permit_no: permit && permit.permit_no ? permit.permit_no : null,
@@ -140,6 +145,8 @@ for (const trip of tripsFile.trips) {
         name: person.name,
         dob: person.dob,
         hasPermit: !!permit,
+        pending: pending,
+        permitName: permit ? (permit.permitName || null) : null,
         slot: payload.slot,
         permit_no: payload.permit_no,
         note: payload.note,

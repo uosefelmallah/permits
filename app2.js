@@ -342,6 +342,7 @@
     var body = el('div', 'permit-body');
     var rows = [];
     if (p.dob) rows.push(['تاريخ الميلاد', p.dob]);
+    if (p.pending && p.permitName) rows.push(['الاسم على التصريح', p.permitName]);
     if (p.slot) rows.push(['ميعاد الزيارة', p.slot]);
     if (p.permit_no) rows.push(['رقم التصريح', p.permit_no]);
     if (p.group) rows.push(['المجموعة', p.group]);
@@ -451,6 +452,7 @@
     if (p.n != null) head.appendChild(el('span', 'num', arNum(p.n)));
     var name = el('span', 'person-name');
     name.appendChild(highlight(p.name || '', query));
+    if (p.pending) name.appendChild(el('span', 'pending-chip', 'تأكيد الاسم'));
     head.appendChild(name);
     var chev = el('span', 'chev');
     chev.appendChild(chevron());
@@ -566,6 +568,8 @@
     var bits = [];
     if (state.trip && state.trip.date) bits.push(state.trip.date);
     if (all.length > withPermit.length) bits.push(arNum(all.length - withPermit.length) + ' اسم لسه من غير تصريح');
+    var pendingCount = all.filter(function (p) { return p.pending; }).length;
+    if (pendingCount) bits.push(arNum(pendingCount) + ' اسم محتاج تأكيد');
     document.getElementById('trip-meta').textContent = bits.join(' • ');
     document.getElementById('demo-banner').hidden = !(state.trip && state.trip.demo);
     document.getElementById('q').value = '';
@@ -665,7 +669,10 @@
 
   function showCard(payload) {
     var hasPermit = payload.hasPermit !== false;
-    document.getElementById('card-title').textContent = hasPermit ? (payload.name || 'تصريحك') : 'تصريحك لسه مجاش';
+    var pending = !hasPermit && !!payload.pendingPermit;
+    document.getElementById('card-title').textContent = hasPermit
+      ? (payload.name || 'تصريحك')
+      : (pending ? 'تصريحك محتاج تأكيد' : 'تصريحك لسه مجاش');
     var bits = [];
     if (payload.tripTitle) bits.push(payload.tripTitle);
     if (payload.tripDate) bits.push(payload.tripDate);
@@ -677,10 +684,15 @@
       body.appendChild(permitBody(payload));
     } else {
       var note = el('div', 'notice');
-      note.appendChild(el('h2', null, 'مفيش تصريح باسمك لسه'));
+      note.appendChild(el('h2', null, pending ? 'التصريح موجود بس محتاج تأكيد' : 'مفيش تصريح باسمك لسه'));
       var ul = el('ul');
-      ul.appendChild(el('li', null, 'اسمك موجود في ' + (payload.tripTitle || 'الرحلة') + '، بس التصريح لسه مجاش.'));
-      ul.appendChild(el('li', null, 'كلّم المشرف قبل ميعاد الزيارة وهو يظبطهولك.'));
+      if (pending) {
+        ul.appendChild(el('li', null, 'اسمك موجود في ' + (payload.tripTitle || 'الرحلة') + '، وفي تصريح قريب من اسمك.'));
+        ul.appendChild(el('li', null, 'المشرف بيتأكد إنه بتاعك قبل ميعاد الزيارة، وبعدها هيظهرلك هنا.'));
+      } else {
+        ul.appendChild(el('li', null, 'اسمك موجود في ' + (payload.tripTitle || 'الرحلة') + '، بس التصريح لسه مجاش.'));
+        ul.appendChild(el('li', null, 'كلّم المشرف قبل ميعاد الزيارة وهو يظبطهولك.'));
+      }
       ul.appendChild(el('li', null, 'متحاولش تاني من هنا، المشرف هو اللي بيقدر يظبطها.'));
       note.appendChild(ul);
       body.appendChild(note);
