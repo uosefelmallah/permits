@@ -258,11 +258,14 @@
     var person = state.person;
     var form = document.getElementById('dob-form');
     var factor = person.factor || null;
+    var fine = document.getElementById('dob-fine');
     if (!factor) {
       form.hidden = true;
+      if (fine) fine.hidden = true;
       setMsg('dob-msg', 'لقينا اسمك، بس التحقق من التصريح مش متاح لسه للرحلة دي. كلّم المشرف وهو يديك تصريحك.', true);
       return;
     }
+    if (fine) fine.hidden = false;
     var locked = dobLocked(person.id);
     form.hidden = locked;
     if (locked) {
@@ -283,10 +286,15 @@
     if (factor === 'dob') {
       title.textContent = 'تاريخ الميلاد';
       label.textContent = 'تاريخ الميلاد';
-      input.placeholder = 'يوم / شهر / سنة — مثال ١٥/٣/١٩٧٠';
+      input.placeholder = 'مثال ١٥/٣/١٩٧٠';
       input.setAttribute('inputmode', 'numeric');
       document.getElementById('dob-hint').textContent = 'اكتب تاريخ الميلاد عشان يفتح تصريحك.';
-    } else if (factor === 'number') {
+    } else {
+      title.textContent = 'مفيش تحقق لسه';
+      label.textContent = '';
+      document.getElementById('dob-hint').textContent = '';
+    }
+    if (factor === 'number') {
       title.textContent = 'رقم التأشيرة أو الجواز';
       label.textContent = 'رقم التأشيرة أو رقم الجواز';
       input.placeholder = 'اكتب الرقم زي ما هو في التأشيرة أو الباسبور';
