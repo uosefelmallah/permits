@@ -76,12 +76,40 @@
   function normKey(s) { return arNorm(s).replace(/\s+/g, ''); }
 
   /* Tolerant match: accents, hamza forms, ة/ه, ى/ي and spacing all collapse, so
-     "عبد المجيد" and "عبدالمجيد" both find the same person. */
+     "عبد المجيد" and "عبدالمجيد" both find the same person. A run with the
+     spaces dropped only counts when it starts a word and ends a word, so "منال"
+     never matches "الرحمن الخولي" just because the letters sit across a gap. */
+  function matchesNoSpace(name, qk) {
+    if (!qk) return false;
+    var words = arNorm(name).split(' ');
+    var buf = '', map = [], w, c;
+    for (w = 0; w < words.length; w++) {
+      for (c = 0; c < words[w].length; c++) { buf += words[w][c]; map.push(w); }
+    }
+    var idx = buf.indexOf(qk);
+    while (idx !== -1) {
+      var first = map[idx], last = map[idx + qk.length - 1];
+      var startsWord = idx === 0 || map[idx - 1] !== first;
+      var endsWord = idx + qk.length === buf.length || map[idx + qk.length] !== last;
+      if (startsWord && endsWord) return true;
+      idx = buf.indexOf(qk, idx + 1);
+    }
+    return false;
+  }
+
   function matches(name, q) {
     if (!q) return false;
     if (arNorm(name).indexOf(q) !== -1) return true;
-    var qk = normKey(q);
-    return qk.length > 0 && normKey(name).indexOf(qk) !== -1;
+    return matchesNoSpace(name, normKey(q));
+  }
+
+  /* Closest matches first: the plain substring before the spacing-tolerant one. */
+  function rankHits(hits, q) {
+    return hits.slice().sort(function (a, b) {
+      var da = arNorm(a.name).indexOf(q) === -1 ? 1 : 0;
+      var db = arNorm(b.name).indexOf(q) === -1 ? 1 : 0;
+      return da - db;
+    });
   }
 
   function highlight(name, query) {
@@ -236,7 +264,7 @@
     }
     setMsg('name-msg', 'بندوّر...');
     loadIndex().then(function (people) {
-      var hits = people.filter(function (p) { return matches(p.name, q); });
+      var hits = rankHits(people.filter(function (p) { return matches(p.name, q); }), q);
       box.textContent = '';
       if (!hits.length) {
         setMsg('name-msg', 'مفيش اسم مطابق. اكتب الاسم كامل زي التصريح، أو كلّم المشرف.', true);
