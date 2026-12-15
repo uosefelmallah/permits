@@ -268,24 +268,69 @@
 
   function dobLocked(id) { return getTries(id) >= MAX_TRIES; }
 
+  /* ---------- designed states ---------- */
+
+  var ICONS = {
+    ticket: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5V7a1.5 1.5 0 0 1 1.5-1.5h15A1.5 1.5 0 0 1 21 7v2.5a2.5 2.5 0 0 0 0 5V17a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17v-2.5a2.5 2.5 0 0 0 0-5Z"/><path d="M12 9v1.5M12 13.5V15"/></svg>',
+    clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
+    alert: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4.5 21 20H3L12 4.5Z"/><path d="M12 10v4.2M12 17.2v.2"/></svg>',
+    lock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10" width="15" height="10" rx="2.5"/><path d="M8 10V7.5a4 4 0 0 1 8 0V10"/></svg>',
+    info: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8v.2"/></svg>',
+    check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>'
+  };
+
+  function stateCard(opts) {
+    var box = el('div', 'state state--' + (opts.tone || 'wait'));
+    var ico = el('div', 'state-ico');
+    ico.innerHTML = ICONS[opts.icon] || ICONS.info;
+    box.appendChild(ico);
+    var body = el('div', 'state-body');
+    body.appendChild(el('h2', null, opts.title));
+    if (opts.line) body.appendChild(el('p', null, opts.line));
+    if (opts.action) {
+      var b = el('button', 'state-action', opts.action.label);
+      b.type = 'button';
+      b.addEventListener('click', opts.action.onClick);
+      body.appendChild(b);
+    }
+    box.appendChild(body);
+    return box;
+  }
+
+  function setDobState(opts) {
+    var box = document.getElementById('dob-state');
+    if (!box) return;
+    box.textContent = '';
+    if (opts) box.appendChild(stateCard(opts));
+  }
+
   function paintDobState() {
     var person = state.person;
     var form = document.getElementById('dob-form');
     var factor = person.factor || null;
     var fine = document.getElementById('dob-fine');
+    setMsg('dob-msg', '');
     if (!factor) {
       form.hidden = true;
       if (fine) fine.hidden = true;
-      setMsg('dob-msg', 'لقينا اسمك، بس التحقق من التصريح مش متاح لسه للرحلة دي. كلّم المشرف وهو يديك تصريحك.', true);
+      setDobState({
+        tone: 'pending', icon: 'info', title: 'التحقق مش متاح لسه',
+        line: 'اسمك موجود، بس التحقق من التصريح مش متاح لسه للرحلة دي. المشرف هو اللي يقدر يفتحلك تصريحك.',
+        action: { label: 'رجوع للبحث', onClick: function () { show('pilgrim'); } }
+      });
       return;
     }
     if (fine) fine.hidden = false;
     var locked = dobLocked(person.id);
     form.hidden = locked;
     if (locked) {
-      setMsg('dob-msg', 'البيانات غلطت ' + arNum(MAX_TRIES) + ' مرات. كلّم المشرف وهو يفتحلك تصريحك.', true);
+      setDobState({
+        tone: 'locked', icon: 'lock', title: 'المحاولات خلصت',
+        line: 'البيانات غلطت ' + arNum(MAX_TRIES) + ' مرات. كلّم المشرف وهو يفتحلك تصريحك بنفسه.',
+        action: { label: 'رجوع للبحث', onClick: function () { show('pilgrim'); } }
+      });
     } else {
-      setMsg('dob-msg', '');
+      setDobState(null);
     }
     updateGoState();
   }
@@ -413,43 +458,69 @@
     return b;
   }
 
-  /* ---------- permit rendering (shared with the supervisor list) ---------- */
+  /* ---------- the permit, framed as a travel document ---------- */
 
-  function permitBody(p) {
-    var body = el('div', 'permit-body');
-    var rows = [];
-    if (p.dob) rows.push(['تاريخ الميلاد', p.dob]);
-    if (p.pending && p.permitName) rows.push(['الاسم على التصريح', p.permitName]);
-    if (p.slot) rows.push(['ميعاد الزيارة', p.slot]);
-    if (p.permit_no) rows.push(['رقم التصريح', p.permit_no]);
-    if (p.group) rows.push(['المجموعة', p.group]);
-    if (p.note) rows.push(['ملاحظة', p.note]);
-    if (rows.length) {
-      var dl = el('dl', 'rows');
-      rows.forEach(function (r) {
-        var row = el('div', 'row');
-        row.appendChild(el('dt', null, r[0]));
-        row.appendChild(el('dd', null, r[1]));
-        dl.appendChild(row);
-      });
-      body.appendChild(dl);
-    }
+  function passField(label, value, cls) {
+    var f = el('div', 'pass-field');
+    f.appendChild(el('span', 'pass-label', label));
+    f.appendChild(el('span', 'pass-value' + (cls ? ' ' + cls : ''), value));
+    return f;
+  }
 
+  function passMarkup(p) {
     var img = p.barcode && (p.barcode.img || p.barcode.image);
+    var wrap = el('article', 'pass');
+
+    var top = el('div', 'pass-top');
+    top.appendChild(el('span', 'pass-brand', 'Athar-Rawda'));
+    top.appendChild(el('span', 'pass-kind', 'تصريح الروضة'));
+    wrap.appendChild(top);
+
+    var head = el('div', 'pass-head');
+    head.appendChild(el('h2', 'pass-title', p.tripTitle || 'تصريح'));
+    var sub = [];
+    if (p.tripDate) sub.push(p.tripDate);
+    if (p.sectionTitle) sub.push(p.sectionTitle);
+    if (sub.length) head.appendChild(el('p', 'pass-sub', sub.join(' • ')));
+    wrap.appendChild(head);
+
+    wrap.appendChild(el('div', 'pass-perf'));
+
     if (img) {
-      var shot = el('div', 'permit-shot');
+      var shot = el('div', 'pass-shot');
       var im = el('img');
       im.src = img;
       im.alt = 'تصريح ' + (p.name || '');
       im.loading = 'lazy';
       im.decoding = 'async';
       shot.appendChild(im);
-      body.appendChild(shot);
-      body.appendChild(downloadButton(p, img));
-    } else {
-      body.appendChild(el('div', 'barcode', 'الباركود بيظهر قبل الميعاد بساعتين'));
+      wrap.appendChild(shot);
+      wrap.appendChild(el('div', 'pass-perf'));
     }
-    return body;
+
+    var foot = el('div', 'pass-foot');
+    foot.appendChild(el('div', 'pass-field pass-field--name'));
+    foot.lastChild.appendChild(el('span', 'pass-label', 'الاسم'));
+    foot.lastChild.appendChild(el('span', 'pass-name', p.name || ''));
+    if (p.tripDate) foot.appendChild(passField('تاريخ الزيارة', p.tripDate));
+    if (p.permit_no) foot.appendChild(passField('رقم التصريح', p.permit_no, 'pass-no'));
+    if (p.slot) foot.appendChild(passField('ميعاد الزيارة', p.slot));
+    if (p.dob) foot.appendChild(passField('تاريخ الميلاد', p.dob));
+    if (p.pending && p.permitName) foot.appendChild(passField('الاسم على التصريح', p.permitName));
+    if (p.group) foot.appendChild(passField('المجموعة', p.group));
+    if (p.note) foot.appendChild(passField('ملاحظة', p.note));
+    wrap.appendChild(foot);
+
+    if (img) {
+      var actions = el('div', 'pass-actions');
+      actions.appendChild(downloadButton(p, img));
+      wrap.appendChild(actions);
+    } else {
+      var wait = el('div', 'pass-actions');
+      wait.appendChild(el('p', 'pass-note', 'الباركود بيظهر قبل الميعاد بساعتين.'));
+      wrap.appendChild(wait);
+    }
+    return wrap;
   }
 
   var SVG_NS = 'http://www.w3.org/2000/svg';
@@ -495,6 +566,8 @@
       person.classList.add('open');
       head.setAttribute('aria-expanded', 'true');
       openEl = person;
+      var list = document.getElementById('cards');
+      if (list) list.classList.add('dimmed');
       panel.style.height = panel.scrollHeight + 'px';
       panel.addEventListener('transitionend', function onEnd(e) {
         if (e.propertyName !== 'height') return;
@@ -514,6 +587,8 @@
       void panel.offsetHeight;
       panel.style.height = '0px';
       if (openEl === person) openEl = null;
+      var list2 = document.getElementById('cards');
+      if (list2 && !openEl) list2.classList.remove('dimmed');
     }
     keepInView(head);
   }
@@ -540,7 +615,7 @@
     var panel = el('div', 'panel');
     panel.id = pid;
     var inner = el('div', 'panel-inner');
-    inner.appendChild(permitBody(p));
+    inner.appendChild(passMarkup(p));
     var close = el('button', 'close-btn', 'إغلاق');
     close.type = 'button';
     inner.appendChild(close);
@@ -631,30 +706,41 @@
     });
   }
 
+  function statChip(label, value, gold) {
+    var chip = el('span', 'stat' + (gold ? ' stat--gold' : ''));
+    chip.appendChild(el('b', null, arNum(value)));
+    chip.appendChild(el('span', null, label));
+    return chip;
+  }
+
   function showSection(sec) {
     state.section = sec;
     var all = Array.isArray(sec.permits) ? sec.permits : [];
     var withPermit = all.filter(function (p) { return p.hasPermit; });
+    var pendingCount = all.filter(function (p) { return p.pending; }).length;
     state.permits = withPermit;
     state.emptyMsg = withPermit.length
       ? 'مفيش اسم مطابق. جرّب تكتب جزء من الاسم بس.'
       : 'مفيش تصاريح في قسم ' + (sec.title || '') + ' لسه.';
 
-    document.getElementById('section-name').textContent = 'لوحة المشرف — ' + (sec.title || '');
+    document.getElementById('section-name').textContent = (state.trip && state.trip.date)
+      ? (sec.title || '') + ' • ' + state.trip.date
+      : 'لوحة المشرف — ' + (sec.title || '');
     document.getElementById('trip-name').textContent = state.trip ? (state.trip.title || 'تصاريح الرحلة') : 'تصاريح الرحلة';
-    document.getElementById('trip-count').textContent = arNum(withPermit.length) + ' تصريح';
-    var bits = [];
-    if (state.trip && state.trip.date) bits.push(state.trip.date);
-    if (all.length > withPermit.length) bits.push(arNum(all.length - withPermit.length) + ' اسم لسه من غير تصريح');
-    var pendingCount = all.filter(function (p) { return p.pending; }).length;
-    if (pendingCount) bits.push(arNum(pendingCount) + ' اسم محتاج تأكيد');
-    document.getElementById('trip-meta').textContent = bits.join(' • ');
+
+    var stats = document.getElementById('stats');
+    stats.textContent = '';
+    stats.appendChild(statChip('تصريح', withPermit.length));
+    stats.appendChild(statChip('اسم في القسم', all.length));
+    if (pendingCount) stats.appendChild(statChip('محتاج تأكيد', pendingCount, true));
+    var missing = all.length - withPermit.length - pendingCount;
+    if (missing > 0) stats.appendChild(statChip('لسه من غير تصريح', missing));
+
     document.getElementById('demo-banner').hidden = !(state.trip && state.trip.demo);
     document.getElementById('q').value = '';
     show('permits');
     paintPermits();
   }
-
   /* ---------- events ---------- */
 
   function backTo(target) {
@@ -754,42 +840,27 @@
   function showCard(payload) {
     var hasPermit = payload.hasPermit !== false;
     var pending = !hasPermit && !!payload.pendingPermit;
-    document.getElementById('card-title').textContent = hasPermit
-      ? (payload.name || 'تصريحك')
-      : (pending ? 'تصريحك محتاج تأكيد' : 'تصريحك لسه مجاش');
-    var bits = [];
-    if (payload.tripTitle) bits.push(payload.tripTitle);
-    if (payload.tripDate) bits.push(payload.tripDate);
-    document.getElementById('card-lead').textContent = hasPermit ? bits.join(' • ') : (payload.name || '');
-    document.getElementById('card-demo').hidden = !payload.demo;
-    var fine = document.getElementById('card-fine');
-    if (fine) {
-      fine.textContent = hasPermit
-        ? 'صوّر الشاشة أو سيبها مفتوحة عند البوابة.'
-        : 'لو محتاج حاجة، كلّم المشرف.';
-    }
-    var body = document.getElementById('card-body');
-    body.textContent = '';
+    var box = document.getElementById('card-body');
+    box.textContent = '';
+
     if (hasPermit) {
-      body.appendChild(permitBody(payload));
+      if (payload.demo) box.appendChild(el('p', 'pass-demo', 'نسخة تجريبية: البيانات وهمية للاختبار فقط، مش تصاريح حقيقية.'));
+      box.appendChild(passMarkup(payload));
+      box.appendChild(el('p', 'pass-note', 'صوّر الشاشة أو حمّل التصريح، عشان يفضل معاك حتى من غير نت.'));
     } else {
-      var note = el('div', 'notice');
-      note.appendChild(el('h2', null, pending ? 'التصريح موجود بس محتاج تأكيد' : 'مفيش تصريح باسمك لسه'));
-      var ul = el('ul');
-      if (pending) {
-        ul.appendChild(el('li', null, 'اسمك موجود في ' + (payload.tripTitle || 'الرحلة') + '، وفي تصريح قريب من اسمك.'));
-        ul.appendChild(el('li', null, 'المشرف بيتأكد إنه بتاعك قبل ميعاد الزيارة، وبعدها هيظهرلك هنا.'));
-      } else {
-        ul.appendChild(el('li', null, 'اسمك موجود في ' + (payload.tripTitle || 'الرحلة') + '، بس التصريح لسه مجاش.'));
-        ul.appendChild(el('li', null, 'كلّم المشرف قبل ميعاد الزيارة وهو يظبطهولك.'));
-      }
-      ul.appendChild(el('li', null, 'متحاولش تاني من هنا، المشرف هو اللي بيقدر يظبطها.'));
-      note.appendChild(ul);
-      body.appendChild(note);
+      if (payload.name) box.appendChild(el('p', 'state-name', payload.name));
+      box.appendChild(stateCard({
+        tone: pending ? 'pending' : 'wait',
+        icon: pending ? 'clock' : 'ticket',
+        title: pending ? 'تصريحك محتاج تأكيد' : 'تصريحك لسه مجاش',
+        line: pending
+          ? 'اسمك موجود في ' + (payload.tripTitle || 'الرحلة') + '، والمشرف بيتأكد من الاسم على التصريح قبل ميعاد الزيارة.'
+          : 'اسمك موجود في ' + (payload.tripTitle || 'الرحلة') + '، بس التصريح لسه مجاش. كلّم المشرف قبل ميعاد الزيارة.',
+        action: { label: 'رجوع للبحث', onClick: function () { show('pilgrim'); } }
+      }));
     }
     show('card');
   }
-
   document.getElementById('admin-form').addEventListener('submit', async function (e) {
     e.preventDefault();
     if (!hasWebCrypto()) {
@@ -862,4 +933,11 @@
   });
 
   show('role');
+
+  /* Offline after the first visit: the shell, the fonts and the names index. */
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('sw.js').catch(function () {});
+    });
+  }
 })();
