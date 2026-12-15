@@ -75,3 +75,19 @@ node tools/stamp.mjs .
 
 Commit and push `data/`. `"demo": true` shows a banner saying the data is fake; demo trips are left
 out of the legacy payload.
+
+## Before every push
+
+Never push by hand. `tools/safe-push.sh` runs `tools/prepush-check.mjs` first and refuses to
+push when it finds anything that could be a real person's data: a passport number, a number or
+birth date that appears in a roster file, a roster name outside `data/index.json`, an Egyptian
+mobile number, or any of those in a commit message. It scans every tracked file, every new file
+about to be committed, and the whole commit log.
+
+```bash
+GITHUB_TOKEN_FILE=/path/to/token \
+ROSTER_FILES="/path/roster1.txt /path/roster2.txt" \
+tools/safe-push.sh origin main
+```
+
+Keep the roster files outside this repo. The check fails closed: no roster files, no push.
