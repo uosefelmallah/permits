@@ -718,7 +718,8 @@
 
   function countdownBlock(barcodeAt, onZero) {
     var box = el('div', 'countdown');
-    box.appendChild(el('p', 'countdown-lead', 'الباركود بيظهر ' + fmtWhen(barcodeAt) + ' ' + VENUE_LABEL));
+    box.appendChild(el('p', 'countdown-lead', 'الباركود هيظهر'));
+    box.appendChild(el('p', 'countdown-label', 'متبقي'));
     var clock = el('div', 'clock');
     clock.setAttribute('role', 'timer');
     var units = [];
