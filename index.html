@@ -120,6 +120,7 @@
     <h1>الرحلات</h1>
     <p class="lead">اختار الرحلة اللي عايز تشوف تصاريحها.</p>
     <div id="trip-list" class="trips"></div>
+    <p id="trips-msg" class="msg" role="status" aria-live="polite"></p>
   </div>
 </section>
 
@@ -134,21 +135,6 @@
   </div>
 </section>
 
-<!-- ============ 7. supervisor: trip password ============ -->
-<section id="screen-trip-pw" class="gate" hidden>
-  <div class="gate-glow" aria-hidden="true"></div>
-  <div class="gate-card">
-    <button class="back" data-back="trips" type="button">‹ رجوع</button>
-    <h1 id="trip-pw-title">باسورد الرحلة</h1>
-    <p class="lead">اكتب باسورد الرحلة عشان تطلع التصاريح.</p>
-    <form id="trip-pw-form" autocomplete="off">
-      <label for="trip-pw">باسورد الرحلة</label>
-      <input id="trip-pw" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" required>
-      <button id="trip-pw-go" class="primary" type="submit">افتح التصاريح</button>
-    </form>
-    <p id="trip-pw-msg" class="msg" role="status" aria-live="polite"></p>
-  </div>
-</section>
 
 <!-- ============ 8. supervisor: permits of a section ============ -->
 <main id="screen-permits" hidden>
@@ -179,6 +165,6 @@
   </div>
 </main>
 
-<script src="app2.js?v=19db86c2"></script>
+<script src="app2.js?v=1c54d46d"></script>
 </body>
 </html>

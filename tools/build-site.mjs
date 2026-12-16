@@ -16,8 +16,10 @@
  * Writes, all encrypted except index.json (names only):
  *   data/index.json           names for the pilgrim search
  *   data/cards/<id>.json      one person's card, keyed from name + birth date
- *   data/admin.json           trip table for the supervisor
- *   data/trips/<id>.json      one trip's permits, keyed from the trip password
+ *   data/admin.json           trip table for the supervisor, with each trip's
+ *                             own random key inside, so the supervisor password
+ *                             alone opens every trip
+ *   data/trips/<opaque>.json  one trip's permits, keyed from that random key
  *   data/trips.json           legacy single-password payload for permits.html / under-1.html
  *
  * No passport number, phone number or birth date is ever written outside a
@@ -61,6 +63,22 @@ async function sha256hex(s) {
   return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
+/* A trip payload is sealed with its own random key; the key travels inside
+   admin.json, which is the only thing the supervisor password opens. */
+async function encryptRaw(keyB64, payload) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const key = await crypto.subtle.importKey('raw', Buffer.from(keyB64, 'base64'), { name: 'AES-GCM' }, false, ['encrypt']);
+  const ct = await crypto.subtle.encrypt(
+    { name: 'AES-GCM', iv, tagLength: 128 }, key, enc.encode(JSON.stringify(payload))
+  );
+  return { iv: b64(iv), ct: b64(ct) };
+}
+
+function opaqueId() {
+  const bytes = crypto.getRandomValues(new Uint8Array(9));
+  return Buffer.from(bytes).toString('hex');
+}
+
 async function encrypt(password, payload) {
   const salt = crypto.getRandomValues(new Uint8Array(16));
   const iv = crypto.getRandomValues(new Uint8Array(12));
@@ -86,6 +104,9 @@ await fs.mkdir(path.join(dataDir, 'cards'), { recursive: true });
 await fs.mkdir(path.join(dataDir, 'trips'), { recursive: true });
 for (const f of await fs.readdir(path.join(dataDir, 'cards'))) {
   if (f.endsWith('.json')) await fs.rm(path.join(dataDir, 'cards', f));
+}
+for (const f of await fs.readdir(path.join(dataDir, 'trips'))) {
+  if (f.endsWith('.json')) await fs.rm(path.join(dataDir, 'trips', f));
 }
 
 const index = { version: 2, meta: null, people: [] };
@@ -168,10 +189,14 @@ for (const trip of tripsFile.trips) {
     demo: !!trip.demo,
     sections: sections.map((s) => ({ key: s.key, title: s.title, count: s.permits.length, permits: s.permits }))
   };
-  await fs.writeFile(path.join(dataDir, 'trips', trip.id + '.json'), JSON.stringify(await encrypt(trip.password, tripPayload)));
+  const tripKey = b64(crypto.getRandomValues(new Uint8Array(32)));
+  const tripFile = opaqueId();
+  await fs.writeFile(path.join(dataDir, 'trips', tripFile + '.json'), JSON.stringify(await encryptRaw(tripKey, tripPayload)));
 
   adminTrips.push({
     id: trip.id,
+    file: tripFile,
+    key: tripKey,
     title: trip.title,
     date: trip.date || '',
     demo: !!trip.demo,

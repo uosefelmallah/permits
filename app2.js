@@ -39,6 +39,14 @@
     );
   }
 
+  async function decryptRaw(keyB64, entry) {
+    var key = await crypto.subtle.importKey('raw', b64ToBytes(keyB64), { name: 'AES-GCM' }, false, ['decrypt']);
+    var plain = await crypto.subtle.decrypt(
+      { name: 'AES-GCM', iv: b64ToBytes(entry.iv), tagLength: 128 }, key, b64ToBytes(entry.ct)
+    );
+    return JSON.parse(dec.decode(plain));
+  }
+
   async function decryptEntry(password, entry) {
     var key = await deriveKey(password, entry.salt, entry.iterations || FALLBACK_ITERATIONS);
     var plain = await crypto.subtle.decrypt(
@@ -216,7 +224,7 @@
 
   /* ---------- screens ---------- */
 
-  var SCREENS = ['role', 'pilgrim', 'dob', 'card', 'admin', 'trips', 'section', 'trip-pw', 'permits'];
+  var SCREENS = ['role', 'pilgrim', 'dob', 'card', 'admin', 'trips', 'section', 'permits'];
 
   function show(name) {
     SCREENS.forEach(function (s) {
@@ -707,13 +715,23 @@
     });
   }
 
-  function chooseTrip(trip) {
-    state.trip = trip;
-    document.getElementById('trip-pw-title').textContent = trip.title || 'باسورد الرحلة';
-    document.getElementById('trip-pw').value = '';
-    setMsg('trip-pw-msg', '');
-    show('trip-pw');
-    setTimeout(function () { document.getElementById('trip-pw').focus(); }, 120);
+  /* The supervisor password already opened admin.json, and the trip's own key
+     travelled with it, so a tap opens the trip: no second password. */
+  async function chooseTrip(trip) {
+    if (!trip || !trip.file) return;
+    setMsg('trips-msg', 'بنفتح التصاريح...');
+    try {
+      var res = await fetch('data/trips/' + trip.file + '.json', { cache: 'no-store' });
+      if (!res.ok) throw new Error('trip-unavailable');
+      var entry = await res.json();
+      var data = await decryptRaw(trip.key, entry);
+      setMsg('trips-msg', '');
+      state.trip = data;
+      renderSections(data);
+      show('section');
+    } catch (err) {
+      setMsg('trips-msg', 'تعذّر فتح التصاريح. اتأكد من النت وجرّب تاني.', true);
+    }
   }
 
   /* After the trip password: the section choice (نساء / رجال). */
@@ -921,31 +939,6 @@
     }
   });
 
-  document.getElementById('trip-pw-form').addEventListener('submit', async function (e) {
-    e.preventDefault();
-    var trip = state.trip;
-    if (!trip) return;
-    var pw = normalizePassword(document.getElementById('trip-pw').value);
-    if (!pw) return;
-    busy('trip-pw-go', true);
-    setMsg('trip-pw-msg', 'بنفتح التصاريح...');
-    try {
-      var res = await fetch('data/trips/' + trip.id + '.json', { cache: 'no-store' });
-      if (!res.ok) throw new Error('trip-unavailable');
-      var entry = await res.json();
-      var data = await decryptEntry(pw, entry);
-      document.getElementById('trip-pw').value = '';
-      setMsg('trip-pw-msg', '');
-      state.trip = data;
-      renderSections(data);
-      show('section');
-    } catch (err) {
-      setMsg('trip-pw-msg', 'الباسورد مش صح. راجعه وجرّب تاني.', true);
-    } finally {
-      busy('trip-pw-go', false);
-    }
-  });
-
   ['dob-day', 'dob-month', 'dob-year'].forEach(function (id) {
     document.getElementById(id).addEventListener('change', updateGoState);
   });
@@ -960,8 +953,7 @@
     state.trip = null;
     state.permits = [];
     document.getElementById('cards').textContent = '';
-    document.getElementById('trip-pw').value = '';
-    setMsg('trip-pw-msg', '');
+    setMsg('trips-msg', '');
     show('role');
   });
 
