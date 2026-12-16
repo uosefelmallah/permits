@@ -380,6 +380,13 @@ body.v2 .pass-done{
 body.v2 .pass-done strong{display:block; font-size:19px; font-weight:700; margin-bottom:6px}
 body.v2 .pass-done span{font-size:14px; color:#3c6b5b}
 
+/* ---------- تذكرني on the supervisor password screen ---------- */
+body.v2 .remember{
+  display:flex; align-items:center; gap:9px; margin:2px 0 12px;
+  font-size:14.5px; color:#3f4d47; cursor:pointer; user-select:none;
+}
+body.v2 .remember input{width:18px; height:18px; accent-color:#0b4a3a; margin:0}
+
 /* ---------- a child with no booking: nothing to wait for ---------- */
 body.v2 .chip--none{background:#f2f1ec; color:#4a4f4b; border-color:#dedad0; font-weight:600}
 body.v2 .pass-done--none{background:#f4f3ee; border-color:#ded9c9; color:#3d423e}

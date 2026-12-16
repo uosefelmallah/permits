@@ -40,12 +40,50 @@
     );
   }
 
+  /* ---------- the supervisor's device memory (تذكرني) ---------- */
+  var SUP_KEY = 'meeza.sup.v1';
+  function readRememberedSupervisor() {
+    try {
+      var raw = localStorage.getItem(SUP_KEY);
+      if (!raw) return null;
+      var rec = JSON.parse(raw);
+      return (rec && rec.key && typeof rec.variant === 'number') ? rec : null;
+    } catch (e) { return null; }
+  }
+  function rememberSupervisor(rec) {
+    try { localStorage.setItem(SUP_KEY, JSON.stringify(rec)); } catch (e) {}
+  }
+  function forgetSupervisor() {
+    try { localStorage.removeItem(SUP_KEY); } catch (e) {}
+  }
+
   async function decryptRaw(keyB64, entry) {
     var key = await crypto.subtle.importKey('raw', b64ToBytes(keyB64), { name: 'AES-GCM' }, false, ['decrypt']);
     var plain = await crypto.subtle.decrypt(
       { name: 'AES-GCM', iv: b64ToBytes(entry.iv), tagLength: 128 }, key, b64ToBytes(entry.ct)
     );
     return JSON.parse(dec.decode(plain));
+  }
+
+  function bytesToB64(bytes) {
+    var out = '';
+    for (var i = 0; i < bytes.length; i++) out += String.fromCharCode(bytes[i]);
+    return btoa(out);
+  }
+
+  /* The raw PBKDF2 output for a password and salt: the same key the gate
+     derives. A device that ticks تذكرني keeps this, never the password. */
+  async function deriveKeyBytes(password, salt, iterations) {
+    var base = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveBits']);
+    var bits = await crypto.subtle.deriveBits(
+      { name: 'PBKDF2', salt: salt, iterations: iterations || FALLBACK_ITERATIONS, hash: 'SHA-256' },
+      base, 256
+    );
+    return bytesToB64(new Uint8Array(bits));
+  }
+
+  async function importAesKey(keyB64) {
+    return crypto.subtle.importKey('raw', b64ToBytes(keyB64), { name: 'AES-GCM' }, false, ['decrypt']);
   }
 
   async function decryptEntry(password, entry) {
@@ -1101,6 +1139,8 @@
 
   function backTo(target) {
     if (target === 'trips' && !state.trips) target = 'role';
+    /* خروج means signed out: the device forgets the supervisor too. */
+    if (target === 'role') { forgetSupervisor(); state.trips = null; }
     goBackTo(target);
   }
 
@@ -1114,7 +1154,19 @@
     loadIndex().catch(function () {});
   });
 
-  document.getElementById('role-admin').addEventListener('click', function () {
+  document.getElementById('role-admin').addEventListener('click', async function () {
+    /* Signed in on this visit: no second ask. A device that ticked تذكرني goes
+       straight to the trip table using the key it kept, not the password. */
+    if (state.trips) { push('trips'); return; }
+    var saved = readRememberedSupervisor();
+    if (saved) {
+      busy('admin-go', true);
+      var opened = null;
+      try { opened = await openAdminWithKey(saved); } catch (err) { opened = null; }
+      busy('admin-go', false);
+      if (opened) { state.trips = opened.trips; renderTrips(state.trips); push('trips'); return; }
+      forgetSupervisor();
+    }
     document.getElementById('admin-pw').value = '';
     setMsg('admin-msg', '');
     push('admin');
@@ -1222,6 +1274,41 @@
     }
     push('card');
   }
+  async function fetchAdminVariants() {
+    var res = await fetch(ADMIN_URL, { cache: 'no-store' });
+    if (!res.ok) throw new Error('admin-unavailable');
+    var entry = await res.json();
+    return Array.isArray(entry.variants) ? entry.variants : [entry];
+  }
+
+  /* Try every supervisor password the file was sealed with; each opens the
+     same trip table, so there is no second tier behind the gate. */
+  async function openAdminWithPassword(pw) {
+    var variants = await fetchAdminVariants();
+    for (var i = 0; i < variants.length; i++) {
+      try {
+        var data = await decryptEntry(pw, variants[i]);
+        var key = await deriveKeyBytes(pw, variants[i].salt, variants[i].iterations);
+        return { trips: Array.isArray(data.trips) ? data.trips : [], rec: { variant: i, key: key } };
+      } catch (e) { /* next password */ }
+    }
+    return null;
+  }
+
+  async function openAdminWithKey(rec) {
+    var variants = await fetchAdminVariants();
+    var entry = variants[rec.variant];
+    if (!entry) return null;
+    try {
+      var key = await importAesKey(rec.key);
+      var plain = await crypto.subtle.decrypt(
+        { name: 'AES-GCM', iv: b64ToBytes(entry.iv), tagLength: 128 }, key, b64ToBytes(entry.ct)
+      );
+      var data = JSON.parse(dec.decode(plain));
+      return { trips: Array.isArray(data.trips) ? data.trips : [] };
+    } catch (e) { return null; }
+  }
+
   document.getElementById('admin-form').addEventListener('submit', async function (e) {
     e.preventDefault();
     if (!hasWebCrypto()) {
@@ -1233,17 +1320,17 @@
     busy('admin-go', true);
     setMsg('admin-msg', 'بنجهّز الرحلات...');
     try {
-      var res = await fetch(ADMIN_URL, { cache: 'no-store' });
-      if (!res.ok) throw new Error('admin-unavailable');
-      var entry = await res.json();
-      var data = await decryptEntry(pw, entry);
-      state.trips = Array.isArray(data.trips) ? data.trips : [];
+      var opened = await openAdminWithPassword(pw);
+      if (!opened) { setMsg('admin-msg', 'الباسورد مش صح. راجعه وجرّب تاني.', true); return; }
+      state.trips = opened.trips;
+      if (document.getElementById('admin-remember').checked) rememberSupervisor(opened.rec);
+      else forgetSupervisor();
       renderTrips(state.trips);
       document.getElementById('admin-pw').value = '';
       setMsg('admin-msg', '');
       replace('trips');
     } catch (err) {
-      setMsg('admin-msg', 'الباسورد مش صح. راجعه وجرّب تاني.', true);
+      setMsg('admin-msg', 'تعذّر فتح التصاريح. اتأكد من النت وجرّب تاني.', true);
     } finally {
       busy('admin-go', false);
     }
@@ -1271,6 +1358,7 @@
     document.getElementById('cards').textContent = '';
     state.closed = false;
     setMsg('trips-msg', '');
+    forgetSupervisor();
     goBackTo('role');
   });
 

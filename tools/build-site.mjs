@@ -106,6 +106,15 @@ function barcodeAt(visitAt) {
 const SECTION_ORDER = ['women', 'men'];
 
 const supervisor = JSON.parse(await fs.readFile(path.join(srcDir, 'supervisor.json'), 'utf8'));
+/* One supervisor level, several passwords: each seals the same trip table, so
+   either password opens it and neither is a lesser tier. */
+const supervisorPasswords = (Array.isArray(supervisor.passwords)
+  ? supervisor.passwords
+  : (supervisor.password ? [supervisor.password] : [])).filter(Boolean);
+if (!supervisorPasswords.length) {
+  console.error('supervisor.json needs "passwords": [ ... ]');
+  process.exit(2);
+}
 const tripsFile = JSON.parse(await fs.readFile(path.join(srcDir, 'trips.json'), 'utf8'));
 
 const dataDir = path.join(siteDir, 'data');
@@ -253,7 +262,9 @@ index.meta = {
 };
 
 await fs.writeFile(path.join(dataDir, 'index.json'), JSON.stringify(index));
-await fs.writeFile(path.join(dataDir, 'admin.json'), JSON.stringify(await encrypt(supervisor.password, { trips: adminTrips })));
+const adminVariants = [];
+for (const pw of supervisorPasswords) adminVariants.push(await encrypt(pw, { trips: adminTrips }));
+await fs.writeFile(path.join(dataDir, 'admin.json'), JSON.stringify({ variants: adminVariants }));
 await fs.writeFile(path.join(dataDir, 'trips.json'), JSON.stringify(legacy));
 
 console.log('index: ' + index.people.length + ' people');
