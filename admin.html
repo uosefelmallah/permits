@@ -642,7 +642,9 @@
   async function publish() {
     if (!S.trip || !S.tripKey) return;
     var ready = rows.filter(function (r) { return rowProblems(r).length === 0; });
-    if (!ready.length) {
+    /* Rows with something missing hold the publish: a half-read permit is worse
+       than none. With no rows at all this is a plain rebuild of the trip. */
+    if (rows.length && !ready.length) {
       msg('publish-msg', 'مفيش سطر جاهز. راجع الأسماء وأرقام التصاريح والميعاد.', true);
       return;
     }
