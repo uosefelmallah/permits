@@ -124,7 +124,15 @@
     trips: null, trip: null, tripFile: null, tripKey: null, people: []
   };
 
-  function b64(buf) { return btoa(String.fromCharCode.apply(null, new Uint8Array(buf))); }
+  /* A trip payload runs to megabytes, so base64 goes in slices: one apply()
+     over the whole buffer overflows the stack. */
+  function b64(buf) {
+    var bytes = new Uint8Array(buf), out = '', step = 0x8000;
+    for (var i = 0; i < bytes.length; i += step) {
+      out += String.fromCharCode.apply(null, bytes.subarray(i, i + step));
+    }
+    return btoa(out);
+  }
   function b64ToBytes(s) {
     var bin = atob(s), out = new Uint8Array(bin.length);
     for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
