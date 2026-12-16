@@ -380,6 +380,11 @@ body.v2 .pass-done{
 body.v2 .pass-done strong{display:block; font-size:19px; font-weight:700; margin-bottom:6px}
 body.v2 .pass-done span{font-size:14px; color:#3c6b5b}
 
+/* ---------- the line under the front title ---------- */
+body.v2 .role-sub{
+  margin:6px 0 16px; font-size:15px; line-height:1.6; color:#4d6b5f; text-align:center;
+}
+
 /* ---------- تذكرني on the supervisor password screen ---------- */
 body.v2 .remember{
   display:flex; align-items:center; gap:9px; margin:2px 0 12px;
