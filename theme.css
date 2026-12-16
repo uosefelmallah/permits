@@ -140,7 +140,12 @@ body.v2 .result{
 }
 body.v2 .result::after{content:"‹"; color:var(--ink-mute); font-size:20px; line-height:1}
 body.v2 .result:active{background:#fbf9f3; border-color:var(--brand-2)}
-body.v2 mark{background:linear-gradient(180deg,transparent 58%, #ffe9a3 58%); color:inherit; padding:0 2px; border-radius:3px}
+/* A matched run is coloured in place and nothing else: no padding, margin or
+   radius, so the name keeps its exact spacing and never reads as two words. */
+body.v2 mark,body.v2 .result mark,body.v2 .person mark{
+  background:linear-gradient(180deg,transparent 58%, #ffe9a3 58%);
+  color:inherit; padding:0; margin:0; border-radius:0; box-shadow:none;
+}
 
 /* ---------- date picker ---------- */
 body.v2 .date-picker{gap:10px}
