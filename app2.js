@@ -743,7 +743,9 @@
     /* A section can visit on a different day from the trip's first day, so the
        card reads the visit time from the section when there is one. */
     var visitDate = p.visitAt ? fmtDate(p.visitAt) : (p.tripDate || '');
-    var visitTime = p.visitAt ? fmtTime(p.visitAt) : (p.slot || '');
+    /* Someone with no booking at all has no permit time to show. */
+    var noBooking = !!p.noBooking;
+    var visitTime = noBooking ? '' : (p.visitAt ? fmtTime(p.visitAt) : (p.slot || ''));
     var wrap = el('article', 'pass');
 
     var top = el('div', 'pass-top');
@@ -761,7 +763,13 @@
 
     wrap.appendChild(el('div', 'pass-perf'));
 
-    if (p.closed) {
+    if (noBooking) {
+      var none = el('div', 'pass-done pass-done--none');
+      none.appendChild(el('strong', null, 'مش محتاج تصريح'));
+      none.appendChild(el('span', null, 'طفل مش على حجز، فمفيش باركود ولا ميعاد.')); 
+      wrap.appendChild(none);
+      wrap.appendChild(el('div', 'pass-perf'));
+    } else if (p.closed) {
       var done = el('div', 'pass-done');
       done.appendChild(el('strong', null, 'اكتملت الزيارة'));
       done.appendChild(el('span', null, 'الزيارة خلصت، والتصريح مقفول.'));
@@ -795,7 +803,9 @@
     if (p.note) foot.appendChild(passField('ملاحظة', p.note));
     wrap.appendChild(foot);
 
-    if (p.closed) {
+    if (noBooking) {
+      /* Nothing to download and nothing to wait for. */
+    } else if (p.closed) {
       var closedActions = el('div', 'pass-actions');
       closedActions.appendChild(el('p', 'pass-note', 'مفيش تحميل بعد الزيارة. لو محتاج إثبات إنك حضرت، كلّم المشرف.'));
       wrap.appendChild(closedActions);
@@ -911,7 +921,9 @@
     if (p.n != null) head.appendChild(el('span', 'num', arNum(p.n)));
     var name = el('span', 'person-name');
     name.appendChild(highlight(p.name || '', query));
-    if (p.pending) {
+    if (p.noBooking) {
+      name.appendChild(el('span', 'pending-chip chip--none', 'طفل — مش محتاج تصريح'));
+    } else if (p.pending) {
       name.appendChild(el('span', 'pending-chip', 'تأكيد الاسم'));
     } else if (!p.hasPermit) {
       var sec = state.section || {};
@@ -1076,7 +1088,9 @@
     stats.appendChild(statChip('تصريح', withPermit.length));
     stats.appendChild(statChip('اسم في القسم', all.length));
     if (pendingCount) stats.appendChild(statChip('محتاج تأكيد', pendingCount, true));
-    var missing = all.length - withPermit.length - pendingCount;
+    var noBookingCount = all.filter(function (p) { return p.noBooking; }).length;
+    if (noBookingCount) stats.appendChild(statChip('مش محتاج تصريح', noBookingCount));
+    var missing = all.length - withPermit.length - pendingCount - noBookingCount;
     if (missing > 0) stats.appendChild(statChip('لسه من غير تصريح', missing));
 
     document.getElementById('demo-banner').hidden = !(state.trip && state.trip.demo);
@@ -1177,9 +1191,16 @@
     box.textContent = '';
     /* No barcode yet, but the visit has a time: the pass frame holds a live
        countdown instead of an empty slot. */
-    var counting = !payload.closed && !pending && barcodeDue(payload);
+    var counting = !payload.closed && !pending && !payload.noBooking && barcodeDue(payload);
 
-    if (payload.closed || hasPermit || counting) {
+    if (payload.noBooking && !hasPermit && !payload.closed) {
+      if (payload.name) box.appendChild(el('p', 'state-name', payload.name));
+      box.appendChild(stateCard({
+        tone: 'pending', icon: 'info', title: 'مش محتاج تصريح',
+        line: 'الطفل ده مش على حجز، ومش محتاج تصريح. مفيش باركود هيظهر، ومفيش ميعاد تستناه.',
+        action: { label: 'رجوع للبحث', onClick: function () { goBackTo('pilgrim'); } }
+      }));
+    } else if (payload.closed || hasPermit || counting) {
       if (payload.demo) box.appendChild(el('p', 'pass-demo', 'نسخة تجريبية: البيانات وهمية للاختبار فقط، مش تصاريح حقيقية.'));
       box.appendChild(passMarkup(payload));
       if (payload.closed) {

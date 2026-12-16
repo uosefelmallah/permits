@@ -380,6 +380,12 @@ body.v2 .pass-done{
 body.v2 .pass-done strong{display:block; font-size:19px; font-weight:700; margin-bottom:6px}
 body.v2 .pass-done span{font-size:14px; color:#3c6b5b}
 
+/* ---------- a child with no booking: nothing to wait for ---------- */
+body.v2 .chip--none{background:#f2f1ec; color:#4a4f4b; border-color:#dedad0; font-weight:600}
+body.v2 .pass-done--none{background:#f4f3ee; border-color:#ded9c9; color:#3d423e}
+body.v2 .pass-done--none strong{color:#2e332f}
+body.v2 .pass-done--none span{color:#5a5f58}
+
 /* ---------- countdown to the barcode ---------- */
 body.v2 .countdown{
   margin:0 14px; padding:20px 14px 16px; border-radius:14px; text-align:center;

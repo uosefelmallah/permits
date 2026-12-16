@@ -10,6 +10,7 @@
  *                  dob: "YYYY-MM-DD" | null,      // birth date: the pilgrim gate
  *                  visa: "..." | null,            // optional alternative secret
  *                  passport: "..." | null,        // optional alternative secret
+ *                  noBooking: "child" | null,     // no booking at all: nothing to wait for
  *                  permit: null | { n, slot, permit_no, note, card } } ]
  *   } ] }
  *
@@ -140,6 +141,9 @@ for (const trip of tripsFile.trips) {
       section: person.section,
       sectionTitle: SECTION_TITLES[person.section],
       closed: closedSections.has(person.section),
+      /* A person who carries no booking at all (a child): the card says there
+         is nothing to wait for, so no countdown and no barcode. */
+      noBooking: person.noBooking || null,
       visitAt: visitTimes[person.section] || null,
       barcodeAt: barcodeAt(visitTimes[person.section]),
       tripTitle: trip.title,
@@ -183,6 +187,7 @@ for (const trip of tripsFile.trips) {
         dob: person.dob,
         visitDate: trip.visitDate || '',
         hasPermit: !!permit,
+        noBooking: person.noBooking || null,
         pending: pending,
         permitName: permit ? (permit.permitName || null) : null,
         slot: payload.slot,
