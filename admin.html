@@ -8,14 +8,29 @@
 <title>لوحة المشرف — تصاريح زيارة الروضة الشريفة</title>
 <link rel="stylesheet" href="style.css?v=0f75b651">
 <link rel="stylesheet" href="theme.css?v=46e5f67e">
-</head>
-<body class="v2">
 <style>
   #screen-admin-page label{display:block;font-size:13.5px;font-weight:600;color:#3f4d47;margin-bottom:6px}
-  #screen-admin-page input{width:100%;padding:12px 14px;font-size:16px;border-radius:12px;
+  #screen-admin-page input[type=email],#screen-admin-page input[type=password]{width:100%;padding:12px 14px;font-size:16px;border-radius:12px;
     border:1.5px solid #e0d9c9;background:#fffdf8;color:#12251d}
-  #screen-admin-page input:focus{outline:none;border-color:#0b4a3a}
+  #screen-admin-page input[type=email]:focus,#screen-admin-page input[type=password]:focus{outline:none;border-color:#0b4a3a}
+  #screen-admin-page .card{background:#fff;border:1.5px solid #e6dfd0;border-radius:16px;padding:16px;margin-bottom:18px}
+  #screen-admin-page h2{font-size:17px;margin:0 0 10px}
+  #drop{border:2px dashed #cfd8cf;border-radius:16px;padding:26px 16px;text-align:center;background:#fbfdfb;cursor:pointer}
+  #drop.over{background:#eef7f1;border-color:#0b4a3a}
+  #drop strong{display:block;font-size:15.5px;margin-bottom:6px;color:#123f2a}
+  #drop span{font-size:13px;color:#5f6d66}
+  .rows{display:grid;gap:12px;margin-top:14px}
+  .row{border:1.5px solid #e6dfd0;border-radius:14px;padding:12px;background:#fffdf8}
+  .row .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .row .grid .full{grid-column:1 / -1}
+  .row input,.row select{width:100%;padding:10px 12px;font-size:15px;border-radius:10px;border:1.4px solid #e0d9c9;background:#fff;color:#12251d}
+  .row small{display:block;font-size:11.5px;color:#5f6d66;margin-bottom:4px;font-weight:600}
+  .warn{display:inline-block;margin-top:8px;font-size:12px;font-weight:700;color:#8a4b00;background:#fdf3d6;border:1px solid #ecd9a5;border-radius:999px;padding:3px 10px}
+  .ok{display:inline-block;margin-top:8px;font-size:12px;font-weight:700;color:#1f5d4a;background:#eaf3ee;border:1px solid #cfe0d7;border-radius:999px;padding:3px 10px}
+  .thumb{width:100%;max-width:220px;border-radius:10px;border:1px solid #e6dfd0;display:block;margin-top:10px}
 </style>
+</head>
+<body class="v2">
 <main class="wrap" id="screen-admin-page" style="max-width:720px;margin:0 auto;padding:24px 16px 60px">
 
   <h1 style="font-size:22px;margin-bottom:6px">لوحة المشرف</h1>
@@ -25,13 +40,13 @@
     <h2>الخدمة لسه مش متوصلة</h2>
     <ul>
       <li>الصفحة دي جاهزة، بس محتاجة مشروع Firebase مربوط بحساب جوجل بتاعك قبل ما تقدر تنشر منها.</li>
-      <li>لحد ما ده يحصل، تقدر تلصق التصاريح وتنزّل الملفات المشفرة، وبعدها نربط النشر.</li>
+      <li>لحد ما ده يحصل، تقدر تقرأ التصاريح من الصور وتراجعها، والنشر يتوقف.</li>
     </ul>
   </div>
 
   <!-- 1. sign in -->
-  <section class="card" style="padding:16px;border:1.5px solid #e6dfd0;border-radius:16px;background:#fff;margin-bottom:18px">
-    <h2 style="font-size:17px;margin-bottom:10px">دخول المشرف</h2>
+  <section class="card">
+    <h2>دخول المشرف</h2>
     <form id="login-form" autocomplete="off">
       <label for="email">الإيميل</label>
       <input id="email" type="email" autocomplete="username" placeholder="name@example.com">
@@ -42,31 +57,42 @@
     <p id="login-msg" class="msg" role="status" aria-live="polite"></p>
   </section>
 
-  <!-- 2. the rows -->
-  <section class="card" style="padding:16px;border:1.5px solid #e6dfd0;border-radius:16px;background:#fff;margin-bottom:18px">
-    <h2 style="font-size:17px;margin-bottom:6px">التصاريح</h2>
-    <p class="fine" style="margin:0 0 10px">كل سطر: الاسم | تاريخ الميلاد | رقم التصريح | الميعاد. مثال: اسم تجريبي | 1990-01-01 | 1000000001 | 13:50</p>
-    <textarea id="rows" rows="8" style="width:100%;padding:12px;border-radius:12px;border:1.5px solid #e6dfd0;font-family:inherit;font-size:15px" placeholder="الاسم | تاريخ الميلاد | رقم التصريح | الميعاد"></textarea>
-    <button id="parse-go" class="primary" type="button" style="margin-top:12px">راجع الأسماء</button>
-    <p id="parse-msg" class="msg" role="status" aria-live="polite"></p>
-    <div id="parsed"></div>
+  <!-- 2. the roster: names and birth dates, the key each card is sealed with -->
+  <section class="card">
+    <h2>كشف الأسماء</h2>
+    <p class="fine" style="margin:0 0 10px">كل سطر: الاسم | تاريخ الميلاد. الكشف ده اللي بيجيب تاريخ الميلاد لكل تصريح، ومش بيتنشر.</p>
+    <textarea id="roster" rows="5" style="width:100%;padding:12px;border-radius:12px;border:1.5px solid #e6dfd0;font-family:inherit;font-size:15px" placeholder="الاسم | 1990-01-01"></textarea>
+    <button id="roster-go" class="primary" type="button" style="margin-top:10px">حمّل الكشف</button>
+    <p id="roster-msg" class="msg" role="status" aria-live="polite"></p>
   </section>
 
-  <!-- 3. publish -->
-  <section class="card" style="padding:16px;border:1.5px solid #e6dfd0;border-radius:16px;background:#fff">
-    <h2 style="font-size:17px;margin-bottom:10px">النشر</h2>
+  <!-- 3. permits from screenshots -->
+  <section class="card">
+    <h2>التصاريح من الصور</h2>
+    <div id="drop" tabindex="0" role="button" aria-label="ارمي صور التصاريح هنا">
+      <strong>ارمي صورة التصريح هنا، أو دوس تختار صورة</strong>
+      <span>بتقرأ رقم التصريح والميعاد من الـ QR، والاسم من الصورة. كل حاجة تعدّلها قبل النشر.</span>
+    </div>
+    <input id="files" type="file" accept="image/*" multiple hidden>
+    <p id="ocr-msg" class="msg" role="status" aria-live="polite"></p>
+    <div id="rows" class="rows"></div>
+  </section>
+
+  <!-- 4. publish -->
+  <section class="card">
+    <h2>النشر</h2>
     <button id="publish-go" class="primary" type="button" disabled>انشر التصاريح</button>
     <p class="fine" style="margin-top:10px">النشر متوقف لحد ما الخدمة تتوصل. التشفير بيحصل هنا في المتصفح، والمخزن بياخد نسخة مشفرة بس.</p>
     <p id="publish-msg" class="msg" role="status" aria-live="polite"></p>
   </section>
 </main>
 
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
 <script>
 (function () {
   'use strict';
 
-  /* Firebase config goes here once his project exists. Empty means the page
-     works as a preparation tool only, and nothing can be published. */
   var FIREBASE = { apiKey: '', projectId: '' };
   var connected = !!(FIREBASE.apiKey && FIREBASE.projectId);
 
@@ -88,6 +114,18 @@
       .replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim();
   }
   var nk = function (s) { return arNorm(s).replace(/\s+/g, ''); };
+  function lev(a, b) {
+    var m = a.length, n = b.length;
+    if (!m) return n; if (!n) return m;
+    var prev = Array.from({ length: n + 1 }, function (_, i) { return i; }), cur = new Array(n + 1);
+    for (var i = 1; i <= m; i++) {
+      cur[0] = i;
+      for (var j = 1; j <= n; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      var t = prev; prev = cur; cur = t;
+    }
+    return prev[n];
+  }
+  function ratio(a, b) { return 1 - lev(a, b) / Math.max(a.length || 1, b.length || 1); }
 
   async function sha256hex(s) {
     var buf = await crypto.subtle.digest('SHA-256', enc.encode(s));
@@ -110,53 +148,258 @@
     n.className = 'msg' + (isErr ? ' err' : '');
   }
 
-  if (!connected) {
-    document.getElementById('backend-note').hidden = false;
-  } else {
-    document.getElementById('backend-note').hidden = true;
-    document.getElementById('publish-go').disabled = false;
+  document.getElementById('backend-note').hidden = connected;
+  document.getElementById('publish-go').disabled = !connected;
+
+  /* ---------- the roster: name -> birth date ---------- */
+  var roster = [];
+  document.getElementById('roster-go').addEventListener('click', function () {
+    roster = [];
+    var bad = 0;
+    (document.getElementById('roster').value || '').split('\n').forEach(function (line) {
+      var t = line.trim(); if (!t) return;
+      var p = t.split('|').map(function (x) { return x.trim(); });
+      if (p.length < 2 || !p[0] || !/^\d{4}-\d{2}-\d{2}$/.test(p[1])) { bad++; return; }
+      roster.push({ name: p[0], dob: p[1] });
+    });
+    msg('roster-msg', roster.length
+      ? 'الكشف فيه ' + roster.length + ' اسم' + (bad ? ' — و' + bad + ' سطر مش مفهوم' : '')
+      : 'مفيش سطور مفهومة. كل سطر: الاسم | تاريخ الميلاد.', !roster.length);
+  });
+
+  function bestMatch(name) {
+    if (!name || !roster.length) return null;
+    var best = null, bestScore = 0;
+    roster.forEach(function (r) {
+      var s = ratio(nk(name), nk(r.name));
+      if (s > bestScore) { bestScore = s; best = r; }
+    });
+    return bestScore >= 0.8 ? { row: best, score: bestScore } : null;
   }
+
+  /* ---------- reading a permit image ---------- */
+  /* The QR carries the exact permit number and the visit window; the name comes
+     from OCR and is only ever a suggestion. Anything unread stays empty and the
+     row says so instead of guessing. */
+  function parseQr(text) {
+    var m = /^(\d{6,14})AF(\d{12})(\d{12})/.exec(text || '');
+    if (!m) return null;
+    function stamp(s) {
+      return s.slice(0, 4) + '-' + s.slice(4, 6) + '-' + s.slice(6, 8) + 'T' + s.slice(8, 10) + ':' + s.slice(10, 12) + ':00+03:00';
+    }
+    return { permit_no: m[1], visitStart: stamp(m[2]), visitEnd: stamp(m[3]) };
+  }
+
+  function nameFromOcr(text) {
+    var lines = String(text || '').split('\n').map(function (l) { return l.trim(); }).filter(Boolean);
+    var best = '', bestLetters = 0;
+    lines.forEach(function (l) {
+      var letters = (l.match(/[\u0621-\u064A]/g) || []).length;
+      var digits = (l.match(/[0-9]/g) || []).length;
+      var score = letters - digits * 2;
+      if (letters >= 6 && score > bestLetters) { bestLetters = score; best = l; }
+    });
+    /* Strip stray digits the OCR glued to the name, keep the words. */
+    return best.replace(/^[0-9\s:.,-]+/, '').replace(/[0-9]+$/, '').trim();
+  }
+
+  async function readImage(file) {
+    var url = URL.createObjectURL(file);
+    var img = await new Promise(function (res, rej) {
+      var i = new Image();
+      i.onload = function () { res(i); };
+      i.onerror = rej;
+      i.src = url;
+    });
+    var canvas = document.createElement('canvas');
+    var scale = Math.min(2, Math.max(1, 1400 / (img.width || 1)));
+    canvas.width = Math.round(img.width * scale);
+    canvas.height = Math.round(img.height * scale);
+    canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+    var qr = null;
+    try {
+      var pixels = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height);
+      var code = window.jsQR ? window.jsQR(pixels.data, pixels.width, pixels.height) : null;
+      if (code) qr = parseQr(code.data);
+    } catch (e) { qr = null; }
+    var ocrName = '';
+    try {
+      if (window.Tesseract) {
+        var out = await window.Tesseract.recognize(canvas, 'ara');
+        ocrName = nameFromOcr(out && out.data && out.data.text);
+      }
+    } catch (e) { ocrName = ''; }
+    return { url: url, qr: qr, ocrName: ocrName };
+  }
+
+  /* ---------- the review rows ---------- */
+  var rows = [];
+
+  function rowEl(row, index) {
+    var wrap = document.createElement('div');
+    wrap.className = 'row';
+
+    var grid = document.createElement('div');
+    grid.className = 'grid';
+
+    function field(labelText, node, full) {
+      var box = document.createElement('div');
+      if (full) box.className = 'full';
+      var s = document.createElement('small');
+      s.textContent = labelText;
+      box.appendChild(s);
+      box.appendChild(node);
+      grid.appendChild(box);
+      return box;
+    }
+
+    var nameIn = document.createElement('input');
+    nameIn.value = row.name || '';
+    nameIn.placeholder = 'اسم المعتمر';
+    nameIn.addEventListener('input', function () { row.name = nameIn.value; refresh(); });
+    field('الاسم', nameIn, true);
+
+    var matchSel = document.createElement('select');
+    var opt0 = document.createElement('option');
+    opt0.value = ''; opt0.textContent = roster.length ? 'اختار من الكشف' : 'حمّل الكشف الأول';
+    matchSel.appendChild(opt0);
+    roster.forEach(function (r, i) {
+      var o = document.createElement('option');
+      o.value = String(i);
+      o.textContent = r.name + ' — ' + r.dob;
+      if (row.rosterIndex === i) o.selected = true;
+      matchSel.appendChild(o);
+    });
+    matchSel.addEventListener('change', function () {
+      row.rosterIndex = matchSel.value === '' ? null : +matchSel.value;
+      if (row.rosterIndex !== null) { row.name = roster[row.rosterIndex].name; row.dob = roster[row.rosterIndex].dob; nameIn.value = row.name; dobIn.value = row.dob; }
+      refresh();
+    });
+    field('الاسم في الكشف', matchSel, true);
+
+    var dobIn = document.createElement('input');
+    dobIn.value = row.dob || '';
+    dobIn.placeholder = 'YYYY-MM-DD';
+    dobIn.addEventListener('input', function () { row.dob = dobIn.value.trim(); refresh(); });
+    field('تاريخ الميلاد', dobIn);
+
+    var noIn = document.createElement('input');
+    noIn.value = row.permit_no || '';
+    noIn.placeholder = 'رقم التصريح';
+    noIn.addEventListener('input', function () { row.permit_no = noIn.value.trim(); refresh(); });
+    field('رقم التصريح', noIn);
+
+    var slotIn = document.createElement('input');
+    slotIn.value = row.slot || '';
+    slotIn.placeholder = 'الميعاد';
+    slotIn.addEventListener('input', function () { row.slot = slotIn.value.trim(); refresh(); });
+    field('ميعاد الزيارة', slotIn);
+
+    wrap.appendChild(grid);
+
+    if (row.url) {
+      var im = document.createElement('img');
+      im.className = 'thumb'; im.src = row.url; im.alt = 'صورة التصريح';
+      wrap.appendChild(im);
+    }
+
+    var note = document.createElement('div');
+    note.className = 'note';
+    wrap.appendChild(note);
+
+    row._note = note;
+    return wrap;
+  }
+
+  function rowProblems(row) {
+    var out = [];
+    if (!row.name) out.push('الاسم');
+    if (!row.dob || !/^\d{4}-\d{2}-\d{2}$/.test(row.dob)) out.push('تاريخ الميلاد');
+    if (!row.permit_no) out.push('رقم التصريح');
+    if (!row.slot) out.push('الميعاد');
+    if (!row.qrOk) out.push('QR مش مقروء');
+    if (row.ocrName && row.name && ratio(nk(row.ocrName), nk(row.name)) < 0.9) out.push('الاسم من الصورة مش مطابق');
+    return out;
+  }
+
+  function refresh() {
+    rows.forEach(function (row) {
+      var bad = rowProblems(row);
+      row._note.textContent = '';
+      var chip = document.createElement('span');
+      if (bad.length) {
+        chip.className = 'warn';
+        chip.textContent = 'محتاج مراجعة: ' + bad.join('، ');
+      } else {
+        chip.className = 'ok';
+        chip.textContent = 'جاهز';
+      }
+      row._note.appendChild(chip);
+    });
+  }
+
+  function paintRows() {
+    var box = document.getElementById('rows');
+    box.textContent = '';
+    rows.forEach(function (row, i) { box.appendChild(rowEl(row, i)); });
+    refresh();
+  }
+
+  async function addFiles(files) {
+    var list = Array.prototype.slice.call(files || []);
+    if (!list.length) return;
+    msg('ocr-msg', 'بنقرا ' + list.length + ' صورة...');
+    for (var i = 0; i < list.length; i++) {
+      var got = await readImage(list[i]);
+      var row = {
+        name: '', dob: '', permit_no: '', slot: '',
+        qrOk: !!got.qr, ocrName: got.ocrName || '', url: got.url, rosterIndex: null
+      };
+      if (got.qr) {
+        row.permit_no = got.qr.permit_no;
+        row.slot = got.qr.visitStart.slice(11, 16);
+      }
+      if (got.ocrName) {
+        var hit = bestMatch(got.ocrName);
+        row.name = hit ? hit.row.name : got.ocrName;
+        if (hit) { row.dob = hit.row.dob; row.rosterIndex = roster.indexOf(hit.row); }
+      }
+      rows.push(row);
+      paintRows();
+    }
+    var withQr = rows.filter(function (r) { return r.qrOk; }).length;
+    msg('ocr-msg', rows.length + ' تصريح — ' + withQr + ' منهم اتقرا الـ QR بتاعهم. راجع كل سطر قبل النشر.');
+  }
+
+  var drop = document.getElementById('drop');
+  var picker = document.getElementById('files');
+  drop.addEventListener('click', function () { picker.click(); });
+  drop.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') picker.click(); });
+  picker.addEventListener('change', function () { addFiles(picker.files); picker.value = ''; });
+  ['dragenter', 'dragover'].forEach(function (ev) {
+    drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.add('over'); });
+  });
+  ['dragleave', 'drop'].forEach(function (ev) {
+    drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.remove('over'); });
+  });
+  drop.addEventListener('drop', function (e) {
+    if (e.dataTransfer && e.dataTransfer.files) addFiles(e.dataTransfer.files);
+  });
 
   document.getElementById('login-form').addEventListener('submit', function (e) {
     e.preventDefault();
-    msg('login-msg', connected
-      ? 'بنعمل دخول...'
-      : 'الدخول هيتفتح بعد ما نربط مشروع Firebase بحسابك.', true);
+    msg('login-msg', connected ? 'بنعمل دخول...' : 'الدخول هيتفتح بعد ما نربط مشروع Firebase بحسابك.', !connected);
   });
 
-  var parsed = [];
-
-  document.getElementById('parse-go').addEventListener('click', function () {
-    var raw = document.getElementById('rows').value || '';
-    parsed = [];
-    var bad = 0;
-    raw.split('\n').forEach(function (line) {
-      var t = line.trim();
-      if (!t) return;
-      var parts = t.split('|').map(function (x) { return x.trim(); });
-      if (parts.length < 2 || !parts[0] || !/^\d{4}-\d{2}-\d{2}$/.test(parts[1])) { bad++; return; }
-      parsed.push({ name: parts[0], dob: parts[1], permit_no: parts[2] || null, slot: parts[3] || null });
-    });
-    var box = document.getElementById('parsed');
-    box.textContent = '';
-    if (!parsed.length) {
-      msg('parse-msg', 'مفيش سطور مفهومة. كل سطر: الاسم | تاريخ الميلاد | رقم التصريح | الميعاد.', true);
-      return;
-    }
-    var list = document.createElement('ul');
-    list.className = 'notice';
-    parsed.slice(0, 8).forEach(function (p) {
-      var li = document.createElement('li');
-      li.textContent = p.name + ' — ' + p.dob + (p.permit_no ? ' — ' + p.permit_no : '');
-      list.appendChild(li);
-    });
-    box.appendChild(list);
-    var extra = parsed.length > 8 ? ' (+' + (parsed.length - 8) + ' كمان)' : '';
-    msg('parse-msg', parsed.length + ' تصريح جاهز' + extra + (bad ? ' — و' + bad + ' سطر مش مفهوم' : ''));
+  document.getElementById('publish-go').addEventListener('click', function () {
+    msg('publish-msg', 'النشر لسه متوقف لحد ما الخدمة تتوصل.');
   });
 
-  /* Exposed for the tests that check the encrypt path matches app2.js?v=63a0a101. */
-  window.__admin = { arNorm: arNorm, nk: nk, sha256hex: sha256hex, encryptWith: encryptWith, connected: connected };
+  window.__admin = {
+    arNorm: arNorm, nk: nk, sha256hex: sha256hex, encryptWith: encryptWith,
+    parseQr: parseQr, nameFromOcr: nameFromOcr, connected: connected,
+    setRows: function (r) { rows = r; paintRows(); }, getRows: function () { return rows; }
+  };
 })();
 </script>
 </body>
