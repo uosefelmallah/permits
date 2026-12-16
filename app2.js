@@ -515,10 +515,28 @@
 
   var COUNTDOWN = { items: [], timer: null };
 
+  var CAIRO = 'Africa/Cairo';
+
+  function fmtDate(iso) {
+    try {
+      return new Intl.DateTimeFormat('ar-EG-u-nu-latn', {
+        timeZone: CAIRO, day: 'numeric', month: 'long', year: 'numeric'
+      }).format(new Date(iso));
+    } catch (e) { return ''; }
+  }
+
+  function fmtTime(iso) {
+    try {
+      return new Intl.DateTimeFormat('ar-EG-u-nu-latn', {
+        timeZone: CAIRO, hour: 'numeric', minute: '2-digit'
+      }).format(new Date(iso));
+    } catch (e) { return ''; }
+  }
+
   function fmtWhen(iso) {
     try {
-      return new Intl.DateTimeFormat('ar-EG', {
-        timeZone: 'Africa/Cairo', weekday: 'long', day: 'numeric', month: 'long',
+      return new Intl.DateTimeFormat('ar-EG-u-nu-latn', {
+        timeZone: CAIRO, weekday: 'long', day: 'numeric', month: 'long',
         hour: 'numeric', minute: '2-digit'
       }).format(new Date(iso));
     } catch (e) { return ''; }
@@ -621,6 +639,10 @@
 
   function passMarkup(p) {
     var img = p.barcode && (p.barcode.img || p.barcode.image);
+    /* A section can visit on a different day from the trip's first day, so the
+       card reads the visit time from the section when there is one. */
+    var visitDate = p.visitAt ? fmtDate(p.visitAt) : (p.tripDate || '');
+    var visitTime = p.visitAt ? fmtTime(p.visitAt) : (p.slot || '');
     var wrap = el('article', 'pass');
 
     var top = el('div', 'pass-top');
@@ -631,7 +653,7 @@
     var head = el('div', 'pass-head');
     head.appendChild(el('h2', 'pass-title', p.tripTitle || 'تصريح'));
     var sub = [];
-    if (p.tripDate) sub.push(p.tripDate);
+    if (visitDate) sub.push(visitDate);
     if (p.sectionTitle) sub.push(p.sectionTitle);
     if (sub.length) head.appendChild(el('p', 'pass-sub', sub.join(' • ')));
     wrap.appendChild(head);
@@ -663,9 +685,9 @@
     foot.appendChild(el('div', 'pass-field pass-field--name'));
     foot.lastChild.appendChild(el('span', 'pass-label', 'الاسم'));
     foot.lastChild.appendChild(el('span', 'pass-name', p.name || ''));
-    if (p.tripDate) foot.appendChild(passField('تاريخ الزيارة', p.tripDate));
+    if (visitDate) foot.appendChild(passField('تاريخ الزيارة', visitDate));
     if (p.permit_no) foot.appendChild(passField('رقم التصريح', p.permit_no, 'pass-no'));
-    if (p.slot) foot.appendChild(passField('ميعاد الزيارة', p.slot));
+    if (visitTime) foot.appendChild(passField('ميعاد الزيارة', visitTime));
     if (p.dob) foot.appendChild(passField('تاريخ الميلاد', p.dob));
     if (p.pending && p.permitName) foot.appendChild(passField('الاسم على التصريح', p.permitName));
     if (p.group) foot.appendChild(passField('المجموعة', p.group));
@@ -1062,11 +1084,11 @@
     if (payload.closed || hasPermit || counting) {
       if (payload.demo) box.appendChild(el('p', 'pass-demo', 'نسخة تجريبية: البيانات وهمية للاختبار فقط، مش تصاريح حقيقية.'));
       box.appendChild(passMarkup(payload));
-      box.appendChild(el('p', 'pass-note', payload.closed
-        ? 'الزيارة خلصت، والتصريح مقفول.'
-        : (counting
-          ? 'الباركود لسه مجاش. سيب الصفحة مفتوحة، وهيفتح لوحده في ميعاده.'
-          : 'صوّر الشاشة أو حمّل التصريح، عشان يفضل معاك حتى من غير نت.')));
+      if (payload.closed) {
+        box.appendChild(el('p', 'pass-note', 'الزيارة خلصت، والتصريح مقفول.'));
+      } else if (!counting) {
+        box.appendChild(el('p', 'pass-note', 'صوّر الشاشة أو حمّل التصريح، عشان يفضل معاك حتى من غير نت.'));
+      }
     } else {
       if (payload.name) box.appendChild(el('p', 'state-name', payload.name));
       box.appendChild(stateCard({
