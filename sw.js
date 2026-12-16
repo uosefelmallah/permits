@@ -1,7 +1,7 @@
 /* Offline shell for the permit page: after one visit the page, its fonts and
    the names index open without a connection, and any card already opened stays
    readable at the gate. */
-var VERSION = 'meeza-v3';
+var VERSION = 'meeza-v4';
 var SHELL = [
   './',
   './index.html',

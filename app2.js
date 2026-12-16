@@ -1080,14 +1080,14 @@
       b.type = 'button';
       b.appendChild(sec.closed
         ? el('span', 'role-ico role-ico--done', '\u2713')
-        : el('span', 'role-ico', arNum(withPermit)));
+        : el('span', 'role-ico', arNum(all.length)));
       var text = el('span', 'role-txt');
       text.appendChild(el('strong', null, sec.title || sec.key));
+      /* The badge carries how many people the section holds; the line under the
+         name says the state only, and never repeats the number. */
       text.appendChild(el('small', null, sec.closed
         ? 'اكتملت الزيارة — التصاريح مقفولة'
-        : (withPermit === 0
-          ? arNum(all.length) + ' اسم — مفيش تصاريح لسه'
-          : arNum(withPermit) + ' تصريح من ' + arNum(all.length) + ' اسم')));
+        : (withPermit === 0 ? 'waiting qr' : arNum(withPermit) + ' تصريح')));
       b.appendChild(text);
       b.addEventListener('click', function () { showSection(sec); push('permits'); });
       box.appendChild(b);
