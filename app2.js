@@ -544,6 +544,33 @@
 
   function two(n) { return (n < 10 ? '0' : '') + n; }
 
+  function humanRemaining(ms) {
+    var total = Math.max(0, Math.floor(ms / 1000));
+    var d = Math.floor(total / 86400);
+    var h = Math.floor((total % 86400) / 3600);
+    var m = Math.floor((total % 3600) / 60);
+    var s = total % 60;
+    return (d ? arNum(d) + ' يوم ' : '') + arNum(two(h)) + ':' + arNum(two(m)) + ':' + arNum(two(s));
+  }
+
+  function paintChip(item) {
+    var left = item.target - Date.now();
+    item.chip.textContent = left > 0 ? humanRemaining(left) : 'دلوقتي';
+    return left <= 0;
+  }
+
+  function chipCountdown(barcodeAt, onZero) {
+    var chip = el('span', 'pending-chip chip--count');
+    chip.appendChild(document.createTextNode('الباركود بعد '));
+    var val = el('b', null, '—');
+    chip.appendChild(val);
+    var item = { target: new Date(barcodeAt).getTime(), chip: val, box: chip, fired: false, onZero: onZero || null };
+    paintChip(item);
+    COUNTDOWN.items.push(item);
+    if (!COUNTDOWN.timer) COUNTDOWN.timer = setInterval(tickCountdowns, 1000);
+    return chip;
+  }
+
   function paintCountdown(item) {
     var left = item.target - Date.now();
     if (left < 0) left = 0;
@@ -567,7 +594,8 @@
     COUNTDOWN.items.forEach(function (item) {
       if (!document.body.contains(item.box)) return;
       live.push(item);
-      if (paintCountdown(item) && !item.fired) {
+      var done = item.chip ? paintChip(item) : paintCountdown(item);
+      if (done && !item.fired) {
         item.fired = true;
         if (item.onZero) item.onZero();
       }
@@ -812,7 +840,14 @@
     if (p.n != null) head.appendChild(el('span', 'num', arNum(p.n)));
     var name = el('span', 'person-name');
     name.appendChild(highlight(p.name || '', query));
-    if (p.pending) name.appendChild(el('span', 'pending-chip', 'تأكيد الاسم'));
+    if (p.pending) {
+      name.appendChild(el('span', 'pending-chip', 'تأكيد الاسم'));
+    } else if (!p.hasPermit) {
+      var sec = state.section || {};
+      name.appendChild(sec.barcodeAt && new Date(sec.barcodeAt).getTime() > Date.now()
+        ? chipCountdown(sec.barcodeAt, refreshTripSection)
+        : el('span', 'pending-chip', 'لسه من غير تصريح'));
+    }
     head.appendChild(name);
     var chev = el('span', 'chev');
     chev.appendChild(chevron());
@@ -950,10 +985,13 @@
     var all = Array.isArray(sec.permits) ? sec.permits : [];
     var withPermit = all.filter(function (p) { return p.hasPermit; });
     var pendingCount = all.filter(function (p) { return p.pending; }).length;
-    state.permits = withPermit;
-    state.emptyMsg = withPermit.length
+    /* Every name in the section is listed, permit or not: the row carries its
+       own state (countdown, pending, or no permit yet). Empty only when the
+       section really has no names. */
+    state.permits = all;
+    state.emptyMsg = all.length
       ? 'مفيش اسم مطابق. جرّب تكتب جزء من الاسم بس.'
-      : 'مفيش تصاريح في قسم ' + (sec.title || '') + ' لسه.';
+      : 'مفيش أسماء في قسم ' + (sec.title || '') + ' لسه.';
 
     state.closed = !!sec.closed;
     document.getElementById('closed-banner').hidden = !state.closed;
