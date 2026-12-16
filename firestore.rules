@@ -1,0 +1,51 @@
+rules_version = '2';
+
+/* meeza.online — Firestore rules.
+ *
+ * Shape of the data:
+ *   meta/index            the names index the pilgrim search reads
+ *   trips/{tripId}        one trip: sections, visit times, closed flags
+ *   cards/{personId}      one person's card, always ciphertext
+ *
+ * Every card and every trip payload is encrypted in the supervisor's browser
+ * with a key derived from something only that person knows (their name plus
+ * birth date), so a public read of a card hands over ciphertext and nothing
+ * else. That is the same model the static build uses today.
+ *
+ * Writes are the supervisor's alone. Put his uid in ADMIN_UIDS below when the
+ * project exists; until then this file allows no writes at all.
+ */
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAdmin() {
+      return request.auth != null && request.auth.uid in ADMIN_UIDS;
+    }
+
+    match /meta/{doc} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /trips/{tripId} {
+      allow read: if true;
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['title', 'date', 'visitDate', 'demo', 'sections', 'updatedAt'])
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if isAdmin();
+    }
+
+    match /cards/{personId} {
+      allow read: if true;
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['variants', 'trip', 'section', 'updatedAt'])
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if isAdmin();
+    }
+
+    /* Nothing else is readable or writable by anyone. */
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
