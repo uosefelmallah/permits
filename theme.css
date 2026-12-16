@@ -412,6 +412,12 @@ body.v2 .chip--none{background:#f2f1ec; color:#4a4f4b; border-color:#dedad0; fon
 body.v2 .pass-done--none{background:#f4f3ee; border-color:#ded9c9; color:#3d423e}
 body.v2 .pass-done--none strong{color:#2e332f}
 body.v2 .pass-done--none span{color:#5a5f58}
+body.v2 .pass-done--none .pass-done-label{
+  display:block; margin-top:2px; font-size:13.5px; font-weight:700; color:#3d423e;
+}
+body.v2 .pass-done--none .pass-done-why{display:block; font-size:14px; line-height:1.7; color:#4c524d}
+body.v2 .state-body .reason-label{margin-top:8px; font-size:13.5px; font-weight:700; color:#3d423e}
+body.v2 .state-body .reason-text{font-size:14.5px; line-height:1.7; color:#4c524d}
 
 /* ---------- countdown to the barcode ---------- */
 body.v2 .countdown{

@@ -432,6 +432,11 @@
     var body = el('div', 'state-body');
     body.appendChild(el('h2', null, opts.title));
     if (opts.line) body.appendChild(el('p', null, opts.line));
+    if (opts.lines) {
+      opts.lines.forEach(function (t, i) {
+        body.appendChild(el('p', i === 0 ? 'reason-label' : 'reason-text', t));
+      });
+    }
     if (opts.action) {
       var b = el('button', 'state-action', opts.action.label);
       b.type = 'button';
@@ -805,7 +810,8 @@
     if (noBooking) {
       var none = el('div', 'pass-done pass-done--none');
       none.appendChild(el('strong', null, 'ليس لديهم تصريح'));
-      none.appendChild(el('span', null, 'السبب: تحت السن، نسك لا تسمح بإصدار تصاريح للأطفال تحت سن ٨'));
+      none.appendChild(el('span', 'pass-done-label', 'السبب'));
+      none.appendChild(el('span', 'pass-done-why', 'تحت السن، نسك لا تسمح بإصدار تصاريح للأطفال تحت سن ٨'));
       wrap.appendChild(none);
       wrap.appendChild(el('div', 'pass-perf'));
     } else if (p.closed) {
@@ -1250,7 +1256,7 @@
       if (payload.name) box.appendChild(el('p', 'state-name', payload.name));
       box.appendChild(stateCard({
         tone: 'pending', icon: 'info', title: 'ليس لديهم تصريح',
-        line: 'السبب: تحت السن، نسك لا تسمح بإصدار تصاريح للأطفال تحت سن ٨',
+        lines: ['السبب', 'تحت السن، نسك لا تسمح بإصدار تصاريح للأطفال تحت سن ٨'],
         action: { label: 'رجوع للبحث', onClick: function () { goBackTo('pilgrim'); } }
       }));
     } else if (payload.closed || hasPermit || counting) {
