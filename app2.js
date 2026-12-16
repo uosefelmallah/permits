@@ -76,7 +76,7 @@
   async function deriveKeyBytes(password, salt, iterations) {
     var base = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveBits']);
     var bits = await crypto.subtle.deriveBits(
-      { name: 'PBKDF2', salt: salt, iterations: iterations || FALLBACK_ITERATIONS, hash: 'SHA-256' },
+      { name: 'PBKDF2', salt: b64ToBytes(salt), iterations: iterations || FALLBACK_ITERATIONS, hash: 'SHA-256' },
       base, 256
     );
     return bytesToB64(new Uint8Array(bits));
