@@ -15,7 +15,8 @@
   var enc = new TextEncoder();
   var dec = new TextDecoder();
 
-  var state = { people: null, person: null, trips: null, trip: null, permits: [] };
+  var state = { people: null, person: null, secret: null, trips: null, trip: null,
+                tripFile: null, tripKey: null, section: null, closed: false, permits: [] };
   var openEl = null;
 
   /* ---------- crypto ---------- */
@@ -421,7 +422,14 @@
       });
     });
     var results = await Promise.all(attempts);
-    for (var i = 0; i < results.length; i++) if (results[i]) return { card: results[i] };
+    for (var i = 0; i < results.length; i++) {
+      if (results[i]) {
+        /* Which secret worked, so the card can be re-read later without asking
+           again (the countdown re-checks it the moment the barcode is due). */
+        var secret = cands[i % cands.length] || null;
+        return { card: results[i], secret: secret };
+      }
+    }
     return { error: 'wrong' };
   }
 
@@ -503,6 +511,114 @@
     return f;
   }
 
+  /* ---------- countdown to the barcode ---------- */
+
+  var COUNTDOWN = { items: [], timer: null };
+
+  function fmtWhen(iso) {
+    try {
+      return new Intl.DateTimeFormat('ar-EG', {
+        timeZone: 'Africa/Cairo', weekday: 'long', day: 'numeric', month: 'long',
+        hour: 'numeric', minute: '2-digit'
+      }).format(new Date(iso));
+    } catch (e) { return ''; }
+  }
+
+  function two(n) { return (n < 10 ? '0' : '') + n; }
+
+  function paintCountdown(item) {
+    var left = item.target - Date.now();
+    if (left < 0) left = 0;
+    var total = Math.floor(left / 1000);
+    var vals = {
+      d: Math.floor(total / 86400),
+      h: Math.floor((total % 86400) / 3600),
+      m: Math.floor((total % 3600) / 60),
+      s: total % 60
+    };
+    item.units.forEach(function (u) {
+      var v = vals[u.key];
+      u.node.textContent = arNum(u.key === 'd' ? v : two(v));
+      u.cell.hidden = u.key === 'd' && v === 0;
+    });
+    return left <= 0;
+  }
+
+  function tickCountdowns() {
+    var live = [];
+    COUNTDOWN.items.forEach(function (item) {
+      if (!document.body.contains(item.box)) return;
+      live.push(item);
+      if (paintCountdown(item) && !item.fired) {
+        item.fired = true;
+        if (item.onZero) item.onZero();
+      }
+    });
+    COUNTDOWN.items = live;
+    if (!live.length && COUNTDOWN.timer) { clearInterval(COUNTDOWN.timer); COUNTDOWN.timer = null; }
+  }
+
+  function countdownBlock(barcodeAt, onZero) {
+    var box = el('div', 'countdown');
+    box.appendChild(el('p', 'countdown-lead', 'الباركود بيظهر ' + fmtWhen(barcodeAt) + ' بتوقيت القاهرة'));
+    var clock = el('div', 'clock');
+    clock.setAttribute('role', 'timer');
+    var units = [];
+    [['d', 'يوم'], ['h', 'ساعة'], ['m', 'دقيقة'], ['s', 'ثانية']].forEach(function (u) {
+      var cell = el('div', 'clock-unit');
+      var num = el('b', null, '٠٠');
+      cell.appendChild(num);
+      cell.appendChild(el('span', null, u[1]));
+      clock.appendChild(cell);
+      units.push({ key: u[0], node: num, cell: cell });
+    });
+    box.appendChild(clock);
+    box.appendChild(el('p', 'countdown-note', 'العد بيخلص لوحده، والتصريح بيفتح من غير ما تعمل ريفريش.'));
+    var item = { target: new Date(barcodeAt).getTime(), units: units, box: box, fired: false, onZero: onZero || null };
+    paintCountdown(item);
+    COUNTDOWN.items.push(item);
+    if (!COUNTDOWN.timer) COUNTDOWN.timer = setInterval(tickCountdowns, 1000);
+    return box;
+  }
+
+  function barcodeDue(p) {
+    return !!(p.barcodeAt && new Date(p.barcodeAt).getTime() > Date.now());
+  }
+
+  /* The barcode is due: re-read this person's card and draw whatever is there
+     now, so the permit appears by itself without a reload. */
+  async function refreshCard() {
+    var person = state.person;
+    if (!person || !state.secret) return;
+    try {
+      var res = await fetch('data/cards/' + person.id + '.json?t=' + Date.now(), { cache: 'no-store' });
+      if (!res.ok) return;
+      var entry = await res.json();
+      var variants = Array.isArray(entry.variants) ? entry.variants : [entry];
+      for (var i = 0; i < variants.length; i++) {
+        try {
+          var payload = await decryptEntry(arNorm(person.name) + '|' + state.secret, variants[i]);
+          showCard(payload);
+          return;
+        } catch (e) { /* try the next variant */ }
+      }
+    } catch (e) { /* offline: leave the card as it is */ }
+  }
+
+  /* Same idea on the supervisor's side: re-read the trip and repaint the list. */
+  async function refreshTripSection() {
+    if (!state.tripFile || !state.tripKey || !state.section) return;
+    try {
+      var res = await fetch('data/trips/' + state.tripFile + '.json?t=' + Date.now(), { cache: 'no-store' });
+      if (!res.ok) return;
+      var entry = await res.json();
+      var data = await decryptRaw(state.tripKey, entry);
+      state.trip = data;
+      var sec = (data.sections || []).filter(function (s) { return s.key === state.section.key; })[0];
+      if (sec) { showSection(sec); show('permits'); }
+    } catch (e) { /* leave the list as it is */ }
+  }
+
   function passMarkup(p) {
     var img = p.barcode && (p.barcode.img || p.barcode.image);
     var wrap = el('article', 'pass');
@@ -538,6 +654,9 @@
       shot.appendChild(im);
       wrap.appendChild(shot);
       wrap.appendChild(el('div', 'pass-perf'));
+    } else if (barcodeDue(p)) {
+      wrap.appendChild(countdownBlock(p.barcodeAt, p.onBarcodeDue || refreshCard));
+      wrap.appendChild(el('div', 'pass-perf'));
     }
 
     var foot = el('div', 'pass-foot');
@@ -561,6 +680,14 @@
       var actions = el('div', 'pass-actions');
       actions.appendChild(downloadButton(p, img));
       wrap.appendChild(actions);
+    } else if (barcodeDue(p)) {
+      var counting = el('div', 'pass-actions');
+      counting.appendChild(el('p', 'pass-note', 'الباركود لسه مجاش. سيب الصفحة مفتوحة، وهيفتح لوحده في ميعاده.'));
+      wrap.appendChild(counting);
+    } else if (p.barcodeAt) {
+      var late = el('div', 'pass-actions');
+      late.appendChild(el('p', 'pass-note', 'الميعاد جه، والباركود لسه مجاش. اعمل ريفريش، ولو لسه مش ظاهر كلّم المشرف.'));
+      wrap.appendChild(late);
     } else {
       var wait = el('div', 'pass-actions');
       wait.appendChild(el('p', 'pass-note', 'الباركود بيظهر قبل الميعاد بساعتين.'));
@@ -678,6 +805,9 @@
     if (!passData.tripTitle) passData.tripTitle = (state.trip && state.trip.title) || '';
     if (!passData.tripDate) passData.tripDate = (state.trip && state.trip.date) || '';
     if (!passData.sectionTitle) passData.sectionTitle = (state.section && state.section.title) || '';
+    if (!passData.barcodeAt) passData.barcodeAt = (state.section && state.section.barcodeAt) || '';
+    if (!passData.visitAt) passData.visitAt = (state.section && state.section.visitAt) || '';
+    passData.onBarcodeDue = refreshTripSection;
     inner.appendChild(passMarkup(passData));
     var close = el('button', 'close-btn', 'إغلاق');
     close.type = 'button';
@@ -747,6 +877,8 @@
       if (!res.ok) throw new Error('trip-unavailable');
       var entry = await res.json();
       var data = await decryptRaw(trip.key, entry);
+      state.tripFile = trip.file;
+      state.tripKey = trip.key;
       setMsg('trips-msg', '');
       state.closed = false;
       state.trip = data;
@@ -894,6 +1026,7 @@
       var result = await unlockPerson(person, secrets);
       if (result.card) {
         setTries(person.id, 0);
+        state.secret = result.secret;
         showCard(result.card);
       } else if (result.error === 'format') {
         setMsg('dob-msg', 'البيانات مش مكتملة. راجعها وجرّب تاني.', true);
@@ -922,13 +1055,18 @@
     var pending = !hasPermit && !!payload.pendingPermit;
     var box = document.getElementById('card-body');
     box.textContent = '';
+    /* No barcode yet, but the visit has a time: the pass frame holds a live
+       countdown instead of an empty slot. */
+    var counting = !payload.closed && !pending && barcodeDue(payload);
 
-    if (hasPermit) {
+    if (payload.closed || hasPermit || counting) {
       if (payload.demo) box.appendChild(el('p', 'pass-demo', 'نسخة تجريبية: البيانات وهمية للاختبار فقط، مش تصاريح حقيقية.'));
       box.appendChild(passMarkup(payload));
       box.appendChild(el('p', 'pass-note', payload.closed
         ? 'الزيارة خلصت، والتصريح مقفول.'
-        : 'صوّر الشاشة أو حمّل التصريح، عشان يفضل معاك حتى من غير نت.'));
+        : (counting
+          ? 'الباركود لسه مجاش. سيب الصفحة مفتوحة، وهيفتح لوحده في ميعاده.'
+          : 'صوّر الشاشة أو حمّل التصريح، عشان يفضل معاك حتى من غير نت.')));
     } else {
       if (payload.name) box.appendChild(el('p', 'state-name', payload.name));
       box.appendChild(stateCard({
@@ -982,6 +1120,12 @@
 
   document.getElementById('lock').addEventListener('click', function () {
     state.trip = null;
+    state.section = null;
+    state.closed = false;
+    state.tripFile = null;
+    state.tripKey = null;
+    state.person = null;
+    state.secret = null;
     state.permits = [];
     document.getElementById('cards').textContent = '';
     state.closed = false;

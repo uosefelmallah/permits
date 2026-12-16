@@ -94,6 +94,14 @@ async function encrypt(password, payload) {
 }
 
 const SECTION_TITLES = { women: 'نساء', men: 'رجال' };
+/* A permit's barcode opens ninety minutes before its visit. */
+const BARCODE_LEAD_MS = 90 * 60 * 1000;
+
+function barcodeAt(visitAt) {
+  if (!visitAt) return null;
+  const t = Date.parse(visitAt);
+  return Number.isFinite(t) ? new Date(t - BARCODE_LEAD_MS).toISOString() : null;
+}
 const SECTION_ORDER = ['women', 'men'];
 
 const supervisor = JSON.parse(await fs.readFile(path.join(srcDir, 'supervisor.json'), 'utf8'));
@@ -118,6 +126,7 @@ for (const trip of tripsFile.trips) {
   /* A section can be closed once its visit is over: the flag travels in the
      data, so closing or reopening is this one list in the trip source. */
   const closedSections = new Set(Array.isArray(trip.closedSections) ? trip.closedSections : []);
+  const visitTimes = (trip.visitTimes && typeof trip.visitTimes === 'object') ? trip.visitTimes : {};
   const legacyPermits = [];
 
   for (const person of trip.people) {
@@ -131,6 +140,8 @@ for (const trip of tripsFile.trips) {
       section: person.section,
       sectionTitle: SECTION_TITLES[person.section],
       closed: closedSections.has(person.section),
+      visitAt: visitTimes[person.section] || null,
+      barcodeAt: barcodeAt(visitTimes[person.section]),
       tripTitle: trip.title,
       tripDate: trip.date || '',
       visitDate: trip.visitDate || '',
@@ -191,7 +202,11 @@ for (const trip of tripsFile.trips) {
     date: trip.date || '',
     visitDate: trip.visitDate || '',
     demo: !!trip.demo,
-    sections: sections.map((s) => ({ key: s.key, title: s.title, closed: closedSections.has(s.key), count: s.permits.length, permits: s.permits }))
+    sections: sections.map((s) => ({
+      key: s.key, title: s.title, closed: closedSections.has(s.key),
+      visitAt: visitTimes[s.key] || null, barcodeAt: barcodeAt(visitTimes[s.key]),
+      count: s.permits.length, permits: s.permits
+    }))
   };
   const tripKey = b64(crypto.getRandomValues(new Uint8Array(32)));
   const tripFile = opaqueId();
@@ -207,7 +222,11 @@ for (const trip of tripsFile.trips) {
     count: trip.people.length,
     permits: trip.people.filter((p) => p.permit).length,
     gate: trip.people.some((p) => p.dob) ? 'dob' : (trip.people.some((p) => p.visa || p.passport) ? 'number' : null),
-    sections: sections.map((s) => ({ key: s.key, title: s.title, closed: closedSections.has(s.key), count: s.permits.length, permits: s.permits.filter((p) => p.hasPermit).length }))
+    sections: sections.map((s) => ({
+      key: s.key, title: s.title, closed: closedSections.has(s.key),
+      visitAt: visitTimes[s.key] || null, barcodeAt: barcodeAt(visitTimes[s.key]),
+      count: s.permits.length, permits: s.permits.filter((p) => p.hasPermit).length
+    }))
   });
 
   if (!trip.demo) {
