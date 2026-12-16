@@ -190,14 +190,27 @@
     return { permit_no: m[1], visitStart: stamp(m[2]), visitEnd: stamp(m[3]) };
   }
 
-  function nameFromOcr(text) {
+  function nameFromOcr(text, rosterList) {
     var lines = String(text || '').split('\n').map(function (l) { return l.trim(); }).filter(Boolean);
-    var best = '', bestLetters = 0;
+    var best = '', bestScore = -1;
     lines.forEach(function (l) {
       var letters = (l.match(/[\u0621-\u064A]/g) || []).length;
       var digits = (l.match(/[0-9]/g) || []).length;
-      var score = letters - digits * 2;
-      if (letters >= 6 && score > bestLetters) { bestLetters = score; best = l; }
+      if (letters < 6 || digits > 2) return;
+      var words = l.split(/\s+/).length;
+      /* A sentence from the card's footer is not a name: it ends in a full stop
+         or runs long. When the roster is loaded, the line that looks most like a
+         name on it wins outright. */
+      var sentencey = /[.،؟!:;]/.test(l) || words > 6 || words < 2;
+      var score;
+      if (rosterList && rosterList.length) {
+        var top = 0;
+        rosterList.forEach(function (r) { var sc = ratio(nk(l), nk(r.name)); if (sc > top) top = sc; });
+        score = top * 10 - (sentencey ? 4 : 0);
+      } else {
+        score = (sentencey ? 0 : 10) + Math.min(letters, 30) / 10;
+      }
+      if (score > bestScore) { bestScore = score; best = l; }
     });
     /* Strip stray digits the OCR glued to the name, keep the words. */
     return best.replace(/^[0-9\s:.,-]+/, '').replace(/[0-9]+$/, '').trim();
@@ -226,7 +239,7 @@
     try {
       if (window.Tesseract) {
         var out = await window.Tesseract.recognize(canvas, 'ara');
-        ocrName = nameFromOcr(out && out.data && out.data.text);
+        ocrName = nameFromOcr(out && out.data && out.data.text, roster);
       }
     } catch (e) { ocrName = ''; }
     return { url: url, qr: qr, ocrName: ocrName };
