@@ -10,6 +10,57 @@
 
   var INDEX_URL = 'data/index.json';
   var ADMIN_URL = 'data/admin.json';
+
+  /* Where the data comes from. The supervisor publishes to Firestore from the
+     dashboard; the files next to this page stay as the fallback, so the site
+     keeps working when the store is unreachable or has nothing in it yet. */
+  var FB = {
+    apiKey: 'AIzaSyA5M88cwSVYFfDF-cLzYEhE1CR5PTcK0IM',
+    projectId: 'meeza-d5fe0'
+  };
+  var FS = 'https://firestore.googleapis.com/v1/projects/' + FB.projectId +
+           '/databases/(default)/documents/';
+
+  /* One document, read as JSON. Every document in the store holds its payload
+     in a single `json` field: the store is a box for ciphertext, nothing more. */
+  function fsDoc(path) {
+    return fetch(FS + path + '?key=' + encodeURIComponent(FB.apiKey), { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (doc) {
+        var f = doc && doc.fields;
+        if (!f || !f.json || typeof f.json.stringValue !== 'string') return null;
+        try { return JSON.parse(f.json.stringValue); } catch (e) { return null; }
+      })
+      .catch(function () { return null; });
+  }
+
+  function staticJson(file) {
+    return fetch('data/' + file, { cache: 'no-store' }).then(function (r) {
+      if (!r.ok) throw new Error('unavailable');
+      return r.json();
+    });
+  }
+
+  async function loadJson(file, docPath) {
+    var live = await fsDoc(docPath);
+    if (live) return live;
+    return staticJson(file);
+  }
+
+  /* A trip's payload is big (the permit images travel inside it), so the store
+     keeps it in pieces: the head says how many, the parts hold the ciphertext. */
+  async function loadTripEntry(file) {
+    var head = await fsDoc('trips/' + file);
+    if (!head) return staticJson('trips/' + file + '.json');
+    if (!head.chunks) return head;
+    var parts = [];
+    for (var i = 0; i < head.chunks; i++) {
+      var piece = await fsDoc('trips/' + file + '/parts/' + i);
+      if (typeof piece !== 'string') throw new Error('trip-part-missing');
+      parts.push(piece);
+    }
+    return { iv: head.iv, ct: parts.join('') };
+  }
   var FALLBACK_ITERATIONS = 310000;
   var MAX_TRIES = 3;
   var enc = new TextEncoder();
@@ -364,10 +415,7 @@
 
   function loadIndex() {
     if (state.people) return Promise.resolve(state.people);
-    return fetch(INDEX_URL, { cache: 'no-store' }).then(function (r) {
-      if (!r.ok) throw new Error('index-unavailable');
-      return r.json();
-    }).then(function (data) {
+    return loadJson('index.json', 'meta/index').then(function (data) {
       state.people = (data && Array.isArray(data.people)) ? data.people : [];
       state.meta = (data && data.meta) ? data.meta : null;
       if (!state.pickerReady) { buildDatePicker(); state.pickerReady = true; }
@@ -528,9 +576,10 @@
 
   async function unlockPerson(person, cands) {
     if (!cands.length) return { error: 'format' };
-    var res = await fetch('data/cards/' + person.id + '.json', { cache: 'no-store' });
-    if (!res.ok) return { error: 'unavailable' };
-    var entry = await res.json();
+    var entry;
+    try { entry = await loadJson('cards/' + person.id + '.json', 'cards/' + person.id); }
+    catch (e) { return { error: 'unavailable' }; }
+    if (!entry) return { error: 'unavailable' };
     var variants = Array.isArray(entry.variants) ? entry.variants : [entry];
     var base = arNorm(person.name);
     var attempts = [];
@@ -761,9 +810,8 @@
     var person = state.person;
     if (!person || !state.secret) return;
     try {
-      var res = await fetch('data/cards/' + person.id + '.json?t=' + Date.now(), { cache: 'no-store' });
-      if (!res.ok) return;
-      var entry = await res.json();
+      var entry = await loadJson('cards/' + person.id + '.json', 'cards/' + person.id);
+      if (!entry) return;
       var variants = Array.isArray(entry.variants) ? entry.variants : [entry];
       for (var i = 0; i < variants.length; i++) {
         try {
@@ -779,9 +827,7 @@
   async function refreshTripSection() {
     if (!state.tripFile || !state.tripKey || !state.section) return;
     try {
-      var res = await fetch('data/trips/' + state.tripFile + '.json?t=' + Date.now(), { cache: 'no-store' });
-      if (!res.ok) return;
-      var entry = await res.json();
+      var entry = await loadTripEntry(state.tripFile);
       var data = await decryptRaw(state.tripKey, entry);
       state.trip = data;
       var sec = (data.sections || []).filter(function (s) { return s.key === state.section.key; })[0];
@@ -1065,9 +1111,7 @@
     if (!trip || !trip.file) return;
     setMsg('trips-msg', 'بنفتح التصاريح...');
     try {
-      var res = await fetch('data/trips/' + trip.file + '.json', { cache: 'no-store' });
-      if (!res.ok) throw new Error('trip-unavailable');
-      var entry = await res.json();
+      var entry = await loadTripEntry(trip.file);
       var data = await decryptRaw(trip.key, entry);
       state.tripFile = trip.file;
       state.tripKey = trip.key;
@@ -1289,13 +1333,27 @@
     push('card');
   }
   async function fetchAdminVariants() {
-    var res = await fetch(ADMIN_URL, { cache: 'no-store' });
-    if (!res.ok) throw new Error('admin-unavailable');
-    var entry = await res.json();
+    var entry = await loadJson('admin.json', 'meta/admin');
+    if (!entry) throw new Error('admin-unavailable');
     return Array.isArray(entry.variants) ? entry.variants : [entry];
   }
 
-  /* Try every supervisor password the file was sealed with; each opens the
+  /* The trip table is sealed once with a key of its own, and each supervisor
+     password opens that key. So a publish from the dashboard never needs the
+     other supervisor's password. Older files sealed the table itself with the
+     password; both shapes read here. */
+  async function adminTableFrom(data) {
+    if (data && Array.isArray(data.trips)) return data.trips;
+    if (data && data.key) {
+      var sealed = await fsDoc('meta/adminData');
+      if (!sealed) return null;
+      var payload = await decryptRaw(data.key, sealed);
+      return (payload && Array.isArray(payload.trips)) ? payload.trips : null;
+    }
+    return null;
+  }
+
+  /* Try every supervisor password the table was sealed with; each opens the
      same trip table, so there is no second tier behind the gate. */
   async function openAdminWithPassword(pw) {
     var variants = await fetchAdminVariants();
@@ -1303,7 +1361,9 @@
       try {
         var data = await decryptEntry(pw, variants[i]);
         var key = await deriveKeyBytes(pw, variants[i].salt, variants[i].iterations);
-        return { trips: Array.isArray(data.trips) ? data.trips : [], rec: { variant: i, key: key } };
+        var table = await adminTableFrom(data);
+        if (!table) continue;
+        return { trips: table, rec: { variant: i, key: key } };
       } catch (e) { /* next password */ }
     }
     return null;
@@ -1319,7 +1379,8 @@
         { name: 'AES-GCM', iv: b64ToBytes(entry.iv), tagLength: 128 }, key, b64ToBytes(entry.ct)
       );
       var data = JSON.parse(dec.decode(plain));
-      return { trips: Array.isArray(data.trips) ? data.trips : [] };
+      var table = await adminTableFrom(data);
+      return table ? { trips: table } : null;
     } catch (e) { return null; }
   }
 

@@ -10,11 +10,12 @@
 <link rel="stylesheet" href="theme.css?v=46e5f67e">
 <style>
   #screen-admin-page label{display:block;font-size:13.5px;font-weight:600;color:#3f4d47;margin-bottom:6px}
-  #screen-admin-page input[type=email],#screen-admin-page input[type=password]{width:100%;padding:12px 14px;font-size:16px;border-radius:12px;
+  #screen-admin-page input[type=email],#screen-admin-page input[type=password],#screen-admin-page input[type=text]{width:100%;padding:12px 14px;font-size:16px;border-radius:12px;
     border:1.5px solid #e0d9c9;background:#fffdf8;color:#12251d}
-  #screen-admin-page input[type=email]:focus,#screen-admin-page input[type=password]:focus{outline:none;border-color:#0b4a3a}
+  #screen-admin-page input:focus{outline:none;border-color:#0b4a3a}
   #screen-admin-page .card{background:#fff;border:1.5px solid #e6dfd0;border-radius:16px;padding:16px;margin-bottom:18px}
   #screen-admin-page h2{font-size:17px;margin:0 0 10px}
+  #screen-admin-page .card[hidden]{display:none}
   #drop{border:2px dashed #cfd8cf;border-radius:16px;padding:26px 16px;text-align:center;background:#fbfdfb;cursor:pointer}
   #drop.over{background:#eef7f1;border-color:#0b4a3a}
   #drop strong{display:block;font-size:15.5px;margin-bottom:6px;color:#123f2a}
@@ -27,7 +28,15 @@
   .row small{display:block;font-size:11.5px;color:#5f6d66;margin-bottom:4px;font-weight:600}
   .warn{display:inline-block;margin-top:8px;font-size:12px;font-weight:700;color:#8a4b00;background:#fdf3d6;border:1px solid #ecd9a5;border-radius:999px;padding:3px 10px}
   .ok{display:inline-block;margin-top:8px;font-size:12px;font-weight:700;color:#1f5d4a;background:#eaf3ee;border:1px solid #cfe0d7;border-radius:999px;padding:3px 10px}
-  .thumb{width:100%;max-width:220px;border-radius:10px;border:1px solid #e6dfd0;display:block;margin-top:10px}
+  .thumb{width:100%;max-width:180px;border-radius:10px;border:1px solid #e6dfd0;display:block;margin-top:10px}
+  .trips{display:grid;gap:10px;margin-top:6px}
+  .trip{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:right;
+    border:1.5px solid #e6dfd0;background:#fffdf8;border-radius:14px;padding:12px 14px;font:inherit;cursor:pointer}
+  .trip:active{background:#f2f7f3}
+  .trip b{font-size:15.5px;font-weight:700;color:#12251d}
+  .trip span{font-size:12.5px;color:#5f6d66}
+  .who{font-size:12.5px;color:#5f6d66;margin:0 0 8px}
+  .who b{color:#12251d}
 </style>
 </head>
 <body class="v2">
@@ -36,18 +45,11 @@
   <h1 style="font-size:22px;margin-bottom:6px">لوحة المشرف</h1>
   <p class="lead">ترفع التصاريح بنفسك، والمعتمرين يشوفوها على طول.</p>
 
-  <div id="backend-note" class="notice" style="margin:16px 0">
-    <h2>الخدمة لسه مش متوصلة</h2>
-    <ul>
-      <li>الصفحة دي جاهزة، بس محتاجة مشروع Firebase مربوط بحساب جوجل بتاعك قبل ما تقدر تنشر منها.</li>
-      <li>لحد ما ده يحصل، تقدر تقرأ التصاريح من الصور وتراجعها، والنشر يتوقف.</li>
-    </ul>
-  </div>
-
   <!-- 1. sign in -->
-  <section class="card">
+  <section class="card" id="signin-card">
     <h2>دخول المشرف</h2>
-    <form id="login-form" autocomplete="off">
+    <p class="who" id="who"></p>
+    <form id="login-form" autocomplete="on">
       <label for="email">الإيميل</label>
       <input id="email" type="email" autocomplete="username" placeholder="name@example.com">
       <label for="pass" style="margin-top:10px">الباسورد</label>
@@ -57,32 +59,43 @@
     <p id="login-msg" class="msg" role="status" aria-live="polite"></p>
   </section>
 
-  <!-- 2. the roster: names and birth dates, the key each card is sealed with -->
-  <section class="card">
-    <h2>كشف الأسماء</h2>
-    <p class="fine" style="margin:0 0 10px">كل سطر: الاسم | تاريخ الميلاد. الكشف ده اللي بيجيب تاريخ الميلاد لكل تصريح، ومش بيتنشر.</p>
-    <textarea id="roster" rows="5" style="width:100%;padding:12px;border-radius:12px;border:1.5px solid #e6dfd0;font-family:inherit;font-size:15px" placeholder="الاسم | 1990-01-01"></textarea>
-    <button id="roster-go" class="primary" type="button" style="margin-top:10px">حمّل الكشف</button>
-    <p id="roster-msg" class="msg" role="status" aria-live="polite"></p>
+  <!-- 2. the supervisor password: it opens the trip table -->
+  <section class="card" id="gate-card" hidden>
+    <h2>باسورد المشرف</h2>
+    <p class="who">الباسورد ده بيفتح جدول الرحلات. مش بيتخزن في المتصفح.</p>
+    <form id="gate-form" autocomplete="off">
+      <label for="sup">الباسورد</label>
+      <input id="sup" type="password" autocomplete="off">
+      <button id="gate-go" class="primary" type="submit" style="margin-top:12px">افتح الرحلات</button>
+    </form>
+    <p id="gate-msg" class="msg" role="status" aria-live="polite"></p>
   </section>
 
-  <!-- 3. permits from screenshots -->
-  <section class="card">
-    <h2>التصاريح من الصور</h2>
+  <!-- 3. the trips -->
+  <section class="card" id="trips-card" hidden>
+    <h2>الرحلات</h2>
+    <div id="trip-list" class="trips"></div>
+    <p id="trips-msg" class="msg" role="status" aria-live="polite"></p>
+  </section>
+
+  <!-- 4. permits for the chosen trip -->
+  <section class="card" id="upload-card" hidden>
+    <h2 id="trip-title">التصاريح</h2>
+    <p class="who" id="trip-sub"></p>
     <div id="drop" tabindex="0" role="button" aria-label="ارمي صور التصاريح هنا">
       <strong>ارمي صورة التصريح هنا، أو دوس تختار صورة</strong>
-      <span>بتقرأ رقم التصريح والميعاد من الـ QR، والاسم من الصورة. كل حاجة تعدّلها قبل النشر.</span>
+      <span>بتقرا رقم التصريح والميعاد من الـ QR، والاسم من الصورة. كل حاجة تعدّلها قبل النشر.</span>
     </div>
     <input id="files" type="file" accept="image/*" multiple hidden>
     <p id="ocr-msg" class="msg" role="status" aria-live="polite"></p>
     <div id="rows" class="rows"></div>
   </section>
 
-  <!-- 4. publish -->
-  <section class="card">
+  <!-- 5. publish -->
+  <section class="card" id="publish-card" hidden>
     <h2>النشر</h2>
-    <button id="publish-go" class="primary" type="button" disabled>انشر التصاريح</button>
-    <p class="fine" style="margin-top:10px">النشر متوقف لحد ما الخدمة تتوصل. التشفير بيحصل هنا في المتصفح، والمخزن بياخد نسخة مشفرة بس.</p>
+    <button id="publish-go" class="primary" type="button">انشر التصاريح</button>
+    <p class="fine" style="margin-top:10px">التشفير بيحصل هنا في المتصفح، والمخزن بياخد نسخة مشفرة بس.</p>
     <p id="publish-msg" class="msg" role="status" aria-live="polite"></p>
   </section>
 </main>
@@ -93,11 +106,23 @@
 (function () {
   'use strict';
 
-  var FIREBASE = { apiKey: '', projectId: '' };
-  var connected = !!(FIREBASE.apiKey && FIREBASE.projectId);
+  var FB = {
+    apiKey: 'AIzaSyA5M88cwSVYFfDF-cLzYEhE1CR5PTcK0IM',
+    projectId: 'meeza-d5fe0'
+  };
+  var FS = 'https://firestore.googleapis.com/v1/projects/' + FB.projectId +
+           '/databases/(default)/documents/';
+  var ITERATIONS = 310000;
+  var BARCODE_LEAD_MS = 90 * 60 * 1000;
+  var CHUNK = 600000;              /* base64 characters per stored piece */
+  var SECTION_TITLES = { women: 'نساء', men: 'رجال' };
 
   var enc = new TextEncoder(), dec = new TextDecoder();
-  var ITERATIONS = 310000;
+  var S = {
+    idToken: null, email: null, supPassword: null,
+    variants: null, variantIndex: null, dataKey: null,
+    trips: null, trip: null, tripFile: null, tripKey: null, people: []
+  };
 
   function b64(buf) { return btoa(String.fromCharCode.apply(null, new Uint8Array(buf))); }
   function b64ToBytes(s) {
@@ -131,6 +156,10 @@
     var buf = await crypto.subtle.digest('SHA-256', enc.encode(s));
     return Array.from(new Uint8Array(buf)).map(function (b) { return b.toString(16).padStart(2, '0'); }).join('');
   }
+
+  /* ---------- crypto: the same seals the build uses ---------- */
+
+  /* A payload sealed with a password: what a card and a supervisor variant are. */
   async function encryptWith(secret, payload) {
     var salt = crypto.getRandomValues(new Uint8Array(16));
     var iv = crypto.getRandomValues(new Uint8Array(12));
@@ -141,6 +170,94 @@
     return { iterations: ITERATIONS, salt: b64(salt), iv: b64(iv), ct: b64(ct) };
   }
 
+  async function decryptWith(secret, entry) {
+    var base = await crypto.subtle.importKey('raw', enc.encode(secret), 'PBKDF2', false, ['deriveKey']);
+    var key = await crypto.subtle.deriveKey(
+      { name: 'PBKDF2', salt: b64ToBytes(entry.salt), iterations: entry.iterations || ITERATIONS, hash: 'SHA-256' },
+      base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+    var plain = await crypto.subtle.decrypt(
+      { name: 'AES-GCM', iv: b64ToBytes(entry.iv), tagLength: 128 }, key, b64ToBytes(entry.ct));
+    return JSON.parse(dec.decode(plain));
+  }
+
+  /* A payload sealed with a raw key: a trip, and the trip table itself. */
+  async function encryptRaw(keyB64, payload) {
+    var iv = crypto.getRandomValues(new Uint8Array(12));
+    var key = await crypto.subtle.importKey('raw', b64ToBytes(keyB64), { name: 'AES-GCM' }, false, ['encrypt']);
+    var ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv, tagLength: 128 }, key, enc.encode(JSON.stringify(payload)));
+    return { iv: b64(iv), ct: b64(ct) };
+  }
+
+  async function decryptRaw(keyB64, entry) {
+    var key = await crypto.subtle.importKey('raw', b64ToBytes(keyB64), { name: 'AES-GCM' }, false, ['decrypt']);
+    var plain = await crypto.subtle.decrypt(
+      { name: 'AES-GCM', iv: b64ToBytes(entry.iv), tagLength: 128 }, key, b64ToBytes(entry.ct));
+    return JSON.parse(dec.decode(plain));
+  }
+
+  /* ---------- the store ---------- */
+
+  function fsGet(path) {
+    return fetch(FS + path + '?key=' + encodeURIComponent(FB.apiKey), { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (doc) {
+        var f = doc && doc.fields;
+        if (!f || !f.json || typeof f.json.stringValue !== 'string') return null;
+        try { return JSON.parse(f.json.stringValue); } catch (e) { return null; }
+      });
+  }
+
+  function staticJson(file) {
+    return fetch(file, { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; });
+  }
+
+  async function loadJson(file, docPath) {
+    var live = await fsGet(docPath);
+    if (live) return live;
+    return staticJson(file);
+  }
+
+  /* Writes need the signed-in supervisor: the rules allow nobody else. */
+  async function fsPut(path, value) {
+    if (!S.idToken) throw new Error('signed-out');
+    var res = await fetch(FS + path + '?key=' + encodeURIComponent(FB.apiKey), {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + S.idToken },
+      body: JSON.stringify({ fields: { json: { stringValue: JSON.stringify(value) } } })
+    });
+    if (!res.ok) {
+      var detail = '';
+      try { detail = (await res.json()).error.status || ''; } catch (e) {}
+      throw new Error('write-failed ' + res.status + ' ' + detail);
+    }
+    return true;
+  }
+
+  /* A trip payload carries its permit images, so it goes up in pieces. */
+  async function putTrip(file, entry) {
+    var parts = [];
+    for (var i = 0; i < entry.ct.length; i += CHUNK) parts.push(entry.ct.slice(i, i + CHUNK));
+    await fsPut('trips/' + file, { iv: entry.iv, chunks: parts.length });
+    for (var p = 0; p < parts.length; p++) {
+      await fsPut('trips/' + file + '/parts/' + p, parts[p]);
+    }
+  }
+
+  async function getTripEntry(file) {
+    var head = await fsGet('trips/' + file);
+    if (!head) return staticJson('data/trips/' + file + '.json');
+    if (!head.chunks) return head;
+    var parts = [];
+    for (var i = 0; i < head.chunks; i++) {
+      var piece = await fsGet('trips/' + file + '/parts/' + i);
+      if (typeof piece !== 'string') throw new Error('trip-part-missing');
+      parts.push(piece);
+    }
+    return { iv: head.iv, ct: parts.join('') };
+  }
+
+  /* ---------- sign in ---------- */
+
   function msg(id, text, isErr) {
     var n = document.getElementById(id);
     if (!n) return;
@@ -148,39 +265,117 @@
     n.className = 'msg' + (isErr ? ' err' : '');
   }
 
-  document.getElementById('backend-note').hidden = connected;
-  document.getElementById('publish-go').disabled = !connected;
-
-  /* ---------- the roster: name -> birth date ---------- */
-  var roster = [];
-  document.getElementById('roster-go').addEventListener('click', function () {
-    roster = [];
-    var bad = 0;
-    (document.getElementById('roster').value || '').split('\n').forEach(function (line) {
-      var t = line.trim(); if (!t) return;
-      var p = t.split('|').map(function (x) { return x.trim(); });
-      if (p.length < 2 || !p[0] || !/^\d{4}-\d{2}-\d{2}$/.test(p[1])) { bad++; return; }
-      roster.push({ name: p[0], dob: p[1] });
+  async function signIn(email, password) {
+    var res = await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=' +
+      encodeURIComponent(FB.apiKey), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: email, password: password, returnSecureToken: true })
     });
-    msg('roster-msg', roster.length
-      ? 'الكشف فيه ' + roster.length + ' اسم' + (bad ? ' — و' + bad + ' سطر مش مفهوم' : '')
-      : 'مفيش سطور مفهومة. كل سطر: الاسم | تاريخ الميلاد.', !roster.length);
-  });
+    var data = await res.json().catch(function () { return {}; });
+    if (!res.ok || !data.idToken) {
+      var code = (data && data.error && data.error.message) || '';
+      if (/EMAIL_NOT_FOUND|INVALID_PASSWORD|INVALID_LOGIN_CREDENTIALS/.test(code)) throw new Error('bad-credentials');
+      if (/TOO_MANY_ATTEMPTS/.test(code)) throw new Error('too-many');
+      throw new Error('signin-failed');
+    }
+    S.idToken = data.idToken;
+    S.email = data.email || email;
+  }
 
-  function bestMatch(name) {
-    if (!name || !roster.length) return null;
-    var best = null, bestScore = 0;
-    roster.forEach(function (r) {
-      var s = ratio(nk(name), nk(r.name));
-      if (s > bestScore) { bestScore = s; best = r; }
+  /* ---------- the supervisor gate ---------- */
+
+  async function openGate(password) {
+    var entry = await loadJson('data/admin.json', 'meta/admin');
+    if (!entry) throw new Error('admin-unavailable');
+    var variants = Array.isArray(entry.variants) ? entry.variants : [entry];
+    for (var i = 0; i < variants.length; i++) {
+      var data = null;
+      try { data = await decryptWith(password, variants[i]); } catch (e) { continue; }
+      var table = null, dataKey = null;
+      if (Array.isArray(data.trips)) {
+        /* Sealed with the password itself: give the table a key of its own so
+           publishing never needs the other supervisor's password. */
+        table = data.trips;
+        dataKey = b64(crypto.getRandomValues(new Uint8Array(32)));
+      } else if (data.key) {
+        var sealed = await fsGet('meta/adminData');
+        if (!sealed) continue;
+        table = (await decryptRaw(data.key, sealed)).trips || null;
+        dataKey = data.key;
+      }
+      if (!table) continue;
+      S.variants = variants;
+      S.variantIndex = i;
+      S.dataKey = dataKey;
+      S.trips = table;
+      return true;
+    }
+    return false;
+  }
+
+  /* ---------- trips ---------- */
+
+  function renderTrips() {
+    var box = document.getElementById('trip-list');
+    box.textContent = '';
+    (S.trips || []).forEach(function (t) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'trip';
+      var left = document.createElement('div');
+      var title = document.createElement('b');
+      title.textContent = t.title || 'رحلة';
+      left.appendChild(title);
+      var sub = document.createElement('span');
+      var permits = (t.sections || []).reduce(function (a, s) { return a + (s.permits || 0); }, 0);
+      sub.textContent = (t.date || '') + ' — ' + permits + '/' + (t.count || 0) + ' تصريح';
+      left.appendChild(sub);
+      var arrow = document.createElement('span');
+      arrow.textContent = '‹';
+      b.appendChild(left);
+      b.appendChild(arrow);
+      b.addEventListener('click', function () { chooseTrip(t); });
+      box.appendChild(b);
     });
-    return bestScore >= 0.8 ? { row: best, score: bestScore } : null;
+    document.getElementById('trips-card').hidden = !(S.trips && S.trips.length);
+  }
+
+  async function chooseTrip(trip) {
+    msg('trips-msg', 'بنفتح التصاريح...');
+    try {
+      var entry = await getTripEntry(trip.file);
+      if (!entry) throw new Error('no-trip');
+      var payload = await decryptRaw(trip.key, entry);
+      S.trip = payload;
+      S.tripFile = trip.file;
+      S.tripKey = trip.key;
+      S.people = [];
+      (payload.sections || []).forEach(function (sec) {
+        (sec.permits || []).forEach(function (p) {
+          S.people.push({
+            section: sec.key, sectionTitle: sec.title || SECTION_TITLES[sec.key] || '',
+            n: p.n, name: p.name, dob: p.dob,
+            hasPermit: !!p.hasPermit, slot: p.slot || '', permit_no: p.permit_no || ''
+          });
+        });
+      });
+      document.getElementById('trip-title').textContent = payload.title || 'التصاريح';
+      document.getElementById('trip-sub').textContent =
+        S.people.length + ' اسم — ' + S.people.filter(function (p) { return p.hasPermit; }).length + ' عندهم تصريح';
+      document.getElementById('upload-card').hidden = false;
+      document.getElementById('publish-card').hidden = false;
+      rows = [];
+      paintRows();
+      msg('trips-msg', '');
+      document.getElementById('upload-card').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } catch (e) {
+      msg('trips-msg', 'تعذّر فتح التصاريح. اتأكد من النت وجرّب تاني.', true);
+    }
   }
 
   /* ---------- reading a permit image ---------- */
-  /* The QR carries the exact permit number and the visit window; the name comes
-     from OCR and is only ever a suggestion. Anything unread stays empty and the
-     row says so instead of guessing. */
+
   function parseQr(text) {
     var m = /^(\d{6,14})AF(\d{12})(\d{12})/.exec(text || '');
     if (!m) return null;
@@ -190,7 +385,7 @@
     return { permit_no: m[1], visitStart: stamp(m[2]), visitEnd: stamp(m[3]) };
   }
 
-  function nameFromOcr(text, rosterList) {
+  function nameFromOcr(text, names) {
     var lines = String(text || '').split('\n').map(function (l) { return l.trim(); }).filter(Boolean);
     var best = '', bestScore = -1;
     lines.forEach(function (l) {
@@ -198,22 +393,30 @@
       var digits = (l.match(/[0-9]/g) || []).length;
       if (letters < 6 || digits > 2) return;
       var words = l.split(/\s+/).length;
-      /* A sentence from the card's footer is not a name: it ends in a full stop
-         or runs long. When the roster is loaded, the line that looks most like a
-         name on it wins outright. */
       var sentencey = /[.،؟!:;]/.test(l) || words > 6 || words < 2;
       var score;
-      if (rosterList && rosterList.length) {
+      if (names && names.length) {
         var top = 0;
-        rosterList.forEach(function (r) { var sc = ratio(nk(l), nk(r.name)); if (sc > top) top = sc; });
+        names.forEach(function (nm) { var sc = ratio(nk(l), nk(nm)); if (sc > top) top = sc; });
         score = top * 10 - (sentencey ? 4 : 0);
       } else {
         score = (sentencey ? 0 : 10) + Math.min(letters, 30) / 10;
       }
       if (score > bestScore) { bestScore = score; best = l; }
     });
-    /* Strip stray digits the OCR glued to the name, keep the words. */
     return best.replace(/^[0-9\s:.,-]+/, '').replace(/[0-9]+$/, '').trim();
+  }
+
+  /* The permit image the pilgrim sees: small enough to keep the payload light. */
+  function cardImage(canvas) {
+    var max = 900;
+    var w = canvas.width, h = canvas.height;
+    var scale = Math.min(1, max / Math.max(w, h));
+    var out = document.createElement('canvas');
+    out.width = Math.round(w * scale);
+    out.height = Math.round(h * scale);
+    out.getContext('2d').drawImage(canvas, 0, 0, out.width, out.height);
+    return out.toDataURL('image/jpeg', 0.75);
   }
 
   async function readImage(file) {
@@ -239,19 +442,30 @@
     try {
       if (window.Tesseract) {
         var out = await window.Tesseract.recognize(canvas, 'ara');
-        ocrName = nameFromOcr(out && out.data && out.data.text, roster);
+        ocrName = nameFromOcr(out && out.data && out.data.text, S.people.map(function (p) { return p.name; }));
       }
     } catch (e) { ocrName = ''; }
-    return { url: url, qr: qr, ocrName: ocrName };
+    return { qr: qr, ocrName: ocrName, img: cardImage(canvas), thumb: url };
+  }
+
+  function bestPerson(name) {
+    if (!name || !S.people.length) return null;
+    var best = null, bestScore = 0;
+    S.people.forEach(function (p) {
+      var s = ratio(nk(name), nk(p.name));
+      if (s > bestScore) { bestScore = s; best = p; }
+    });
+    return bestScore >= 0.8 ? { person: best, score: bestScore } : null;
   }
 
   /* ---------- the review rows ---------- */
   var rows = [];
 
+  function personIndex(p) { return S.people.indexOf(p); }
+
   function rowEl(row, index) {
     var wrap = document.createElement('div');
     wrap.className = 'row';
-
     var grid = document.createElement('div');
     grid.className = 'grid';
 
@@ -263,82 +477,73 @@
       box.appendChild(s);
       box.appendChild(node);
       grid.appendChild(box);
-      return box;
     }
 
-    var nameIn = document.createElement('input');
-    nameIn.value = row.name || '';
-    nameIn.placeholder = 'اسم المعتمر';
-    nameIn.addEventListener('input', function () { row.name = nameIn.value; refresh(); });
-    field('الاسم', nameIn, true);
-
-    var matchSel = document.createElement('select');
+    var pick = document.createElement('select');
     var opt0 = document.createElement('option');
-    opt0.value = ''; opt0.textContent = roster.length ? 'اختار من الكشف' : 'حمّل الكشف الأول';
-    matchSel.appendChild(opt0);
-    roster.forEach(function (r, i) {
-      var o = document.createElement('option');
-      o.value = String(i);
-      o.textContent = r.name + ' — ' + r.dob;
-      if (row.rosterIndex === i) o.selected = true;
-      matchSel.appendChild(o);
+    opt0.value = ''; opt0.textContent = 'اختار الاسم من الكشف';
+    pick.appendChild(opt0);
+    ['women', 'men'].forEach(function (key) {
+      var group = document.createElement('optgroup');
+      group.label = SECTION_TITLES[key] || key;
+      S.people.forEach(function (p, i) {
+        if (p.section !== key) return;
+        var o = document.createElement('option');
+        o.value = String(i);
+        o.textContent = p.name + (p.hasPermit ? ' — عنده تصريح' : '');
+        if (row.personIndex === i) o.selected = true;
+        group.appendChild(o);
+      });
+      if (group.children.length) pick.appendChild(group);
     });
-    matchSel.addEventListener('change', function () {
-      row.rosterIndex = matchSel.value === '' ? null : +matchSel.value;
-      if (row.rosterIndex !== null) { row.name = roster[row.rosterIndex].name; row.dob = roster[row.rosterIndex].dob; nameIn.value = row.name; dobIn.value = row.dob; }
+    pick.addEventListener('change', function () {
+      row.personIndex = pick.value === '' ? null : +pick.value;
       refresh();
     });
-    field('الاسم في الكشف', matchSel, true);
-
-    var dobIn = document.createElement('input');
-    dobIn.value = row.dob || '';
-    dobIn.placeholder = 'YYYY-MM-DD';
-    dobIn.addEventListener('input', function () { row.dob = dobIn.value.trim(); refresh(); });
-    field('تاريخ الميلاد', dobIn);
+    field('الاسم في الكشف', pick, true);
 
     var noIn = document.createElement('input');
+    noIn.type = 'text';
     noIn.value = row.permit_no || '';
     noIn.placeholder = 'رقم التصريح';
     noIn.addEventListener('input', function () { row.permit_no = noIn.value.trim(); refresh(); });
     field('رقم التصريح', noIn);
 
     var slotIn = document.createElement('input');
+    slotIn.type = 'text';
     slotIn.value = row.slot || '';
-    slotIn.placeholder = 'الميعاد';
+    slotIn.placeholder = 'HH:MM';
     slotIn.addEventListener('input', function () { row.slot = slotIn.value.trim(); refresh(); });
     field('ميعاد الزيارة', slotIn);
 
     wrap.appendChild(grid);
 
-    if (row.url) {
+    if (row.thumb) {
       var im = document.createElement('img');
-      im.className = 'thumb'; im.src = row.url; im.alt = 'صورة التصريح';
+      im.className = 'thumb'; im.src = row.thumb; im.alt = 'صورة التصريح';
       wrap.appendChild(im);
     }
 
     var note = document.createElement('div');
-    note.className = 'note';
     wrap.appendChild(note);
-
     row._note = note;
     return wrap;
   }
 
   function rowProblems(row) {
     var out = [];
-    if (!row.name) out.push('الاسم');
-    if (!row.dob || !/^\d{4}-\d{2}-\d{2}$/.test(row.dob)) out.push('تاريخ الميلاد');
+    if (row.personIndex === null) out.push('الاسم مش متحدد');
     if (!row.permit_no) out.push('رقم التصريح');
     if (!row.slot) out.push('الميعاد');
     if (!row.qrOk) out.push('QR مش مقروء');
-    if (row.ocrName && row.name && ratio(nk(row.ocrName), nk(row.name)) < 0.9) out.push('الاسم من الصورة مش مطابق');
     return out;
   }
 
   function refresh() {
     rows.forEach(function (row) {
-      var bad = rowProblems(row);
+      if (!row._note) return;
       row._note.textContent = '';
+      var bad = rowProblems(row);
       var chip = document.createElement('span');
       if (bad.length) {
         chip.className = 'warn';
@@ -361,21 +566,21 @@
   async function addFiles(files) {
     var list = Array.prototype.slice.call(files || []);
     if (!list.length) return;
+    if (!S.people.length) { msg('ocr-msg', 'اختار رحلة الأول.', true); return; }
     msg('ocr-msg', 'بنقرا ' + list.length + ' صورة...');
     for (var i = 0; i < list.length; i++) {
       var got = await readImage(list[i]);
       var row = {
-        name: '', dob: '', permit_no: '', slot: '',
-        qrOk: !!got.qr, ocrName: got.ocrName || '', url: got.url, rosterIndex: null
+        personIndex: null, permit_no: '', slot: '', qrOk: !!got.qr,
+        ocrName: got.ocrName || '', img: got.img, thumb: got.thumb
       };
       if (got.qr) {
         row.permit_no = got.qr.permit_no;
         row.slot = got.qr.visitStart.slice(11, 16);
       }
       if (got.ocrName) {
-        var hit = bestMatch(got.ocrName);
-        row.name = hit ? hit.row.name : got.ocrName;
-        if (hit) { row.dob = hit.row.dob; row.rosterIndex = roster.indexOf(hit.row); }
+        var hit = bestPerson(got.ocrName);
+        if (hit) row.personIndex = personIndex(hit.person);
       }
       rows.push(row);
       paintRows();
@@ -399,19 +604,226 @@
     if (e.dataTransfer && e.dataTransfer.files) addFiles(e.dataTransfer.files);
   });
 
-  document.getElementById('login-form').addEventListener('submit', function (e) {
+  /* ---------- publish ---------- */
+
+  function barcodeAt(visitAt) {
+    if (!visitAt) return null;
+    var t = Date.parse(visitAt);
+    return Number.isFinite(t) ? new Date(t - BARCODE_LEAD_MS).toISOString() : null;
+  }
+
+  /* The card a pilgrim's name and birth date opens. Same shape the build makes. */
+  function cardPayload(trip, sec, p, permit) {
+    var pending = !!(permit && permit.pending);
+    return {
+      name: p.name,
+      section: sec.key,
+      sectionTitle: sec.title || SECTION_TITLES[sec.key] || '',
+      closed: !!sec.closed,
+      noBooking: p.noBooking || null,
+      noBookingReason: p.noBookingReason || null,
+      visitAt: sec.visitAt || null,
+      barcodeAt: sec.barcodeAt || null,
+      tripTitle: trip.title || '',
+      tripDate: trip.date || '',
+      visitDate: trip.visitDate || '',
+      demo: !!trip.demo,
+      hasPermit: !!permit && !pending,
+      pendingPermit: pending,
+      pendingName: pending ? (permit.permitName || null) : null,
+      n: permit ? permit.n : null,
+      slot: permit && permit.slot ? permit.slot : null,
+      permit_no: permit && permit.permit_no ? permit.permit_no : null,
+      note: permit && permit.note ? permit.note : null,
+      barcode: permit && permit.barcode ? permit.barcode : null
+    };
+  }
+
+  async function publish() {
+    if (!S.trip || !S.tripKey) return;
+    var ready = rows.filter(function (r) { return rowProblems(r).length === 0; });
+    if (!ready.length) {
+      msg('publish-msg', 'مفيش سطر جاهز. راجع الأسماء وأرقام التصاريح والميعاد.', true);
+      return;
+    }
+    var button = document.getElementById('publish-go');
+    button.disabled = true;
+    try {
+      var trip = JSON.parse(JSON.stringify(S.trip));
+      var assigned = {};
+      ready.forEach(function (r) {
+        var p = S.people[r.personIndex];
+        if (!p) return;
+        assigned[p.section + '|' + p.n] = r;
+      });
+
+      var cardJobs = [];
+      (trip.sections || []).forEach(function (sec) {
+        if (sec.visitAt) sec.barcodeAt = barcodeAt(sec.visitAt);
+        (sec.permits || []).forEach(function (p) {
+          var row = assigned[sec.key + '|' + p.n];
+          if (row) {
+            p.hasPermit = true;
+            p.pending = false;
+            p.permitName = null;
+            p.slot = row.slot;
+            p.permit_no = row.permit_no;
+            p.barcode = row.img ? { img: row.img } : null;
+          }
+          cardJobs.push({ sec: sec, p: p });
+        });
+        sec.count = (sec.permits || []).length;
+      });
+
+      msg('publish-msg', 'بنشفّر التصاريح...');
+      var sealed = await encryptRaw(S.tripKey, trip);
+      msg('publish-msg', 'بنرفع التصاريح (' + Math.ceil(sealed.ct.length / CHUNK) + ' جزء)...');
+      await putTrip(S.tripFile, sealed);
+
+      /* Every person's card is sealed with their own name and birth date, so a
+         permit appears on their page and nowhere else. */
+      var done = 0, skipped = 0;
+      for (var i = 0; i < cardJobs.length; i++) {
+        var job = cardJobs[i];
+        var person = job.p;
+        if (!person.dob) { skipped++; continue; }
+        var id = 'p-' + (await sha256hex(trip.id + '|' + job.sec.key + '|' + person.n + '|' + nk(person.name))).slice(0, 12);
+        var payload = cardPayload(trip, job.sec, person, person);
+        var variant = await encryptWith(arNorm(person.name) + '|' + person.dob, payload);
+        await fsPut('cards/' + id, { variants: [variant] });
+        done++;
+        if (done % 10 === 0) msg('publish-msg', 'بنرفع الكروت... ' + done + '/' + cardJobs.length);
+      }
+
+      /* The names index: this trip's entries are rebuilt, the other trips stay. */
+      msg('publish-msg', 'بنحدّث كشف الأسماء...');
+      var index = await loadJson('data/index.json', 'meta/index') || { version: 2, meta: null, people: [] };
+      var others = (index.people || []).filter(function (p) { return p.trip !== trip.id; });
+      var mine = [];
+      (trip.sections || []).forEach(function (sec) {
+        (sec.permits || []).forEach(function (p) {
+          mine.push({ id: null, trip: trip.id, section: sec.key, name: p.name, factor: p.dob ? 'dob' : null, n: p.n, sectionKey: sec.key });
+        });
+      });
+      for (var m = 0; m < mine.length; m++) {
+        var e = mine[m];
+        e.id = 'p-' + (await sha256hex(trip.id + '|' + e.sectionKey + '|' + e.n + '|' + nk(e.name))).slice(0, 12);
+        delete e.n; delete e.sectionKey;
+      }
+      var oldMeta = index.meta || {};
+      var newIndex = {
+        version: 2,
+        meta: {
+          maxYear: new Date().getFullYear(),
+          minYear: oldMeta.minYear || 1940
+        },
+        people: others.concat(mine)
+      };
+
+      /* The trip table: this trip's row is recounted, the others are left alone. */
+      var table = (S.trips || []).map(function (t) {
+        if (t.id !== trip.id) return t;
+        var copy = JSON.parse(JSON.stringify(t));
+        copy.title = trip.title || copy.title;
+        copy.date = trip.date || '';
+        copy.demo = !!trip.demo;
+        copy.count = (trip.sections || []).reduce(function (a, s) { return a + (s.permits || []).length; }, 0);
+        copy.permits = (trip.sections || []).reduce(function (a, s) {
+          return a + (s.permits || []).filter(function (p) { return p.hasPermit; }).length;
+        }, 0);
+        copy.sections = (trip.sections || []).map(function (s) {
+          return {
+            key: s.key, title: s.title, closed: !!s.closed,
+            visitAt: s.visitAt || null, barcodeAt: s.barcodeAt || null,
+            count: (s.permits || []).length,
+            permits: (s.permits || []).filter(function (p) { return p.hasPermit; }).length
+          };
+        });
+        return copy;
+      });
+
+      msg('publish-msg', 'بنحفظ جدول الرحلات...');
+      await fsPut('meta/index', newIndex);
+      await fsPut('meta/adminData', await encryptRaw(S.dataKey, { trips: table }));
+      var variants = (S.variants || []).slice();
+      variants[S.variantIndex] = await encryptWith(S.supPassword, { key: S.dataKey });
+      await fsPut('meta/admin', { variants: variants });
+
+      S.trip = trip;
+      S.trips = table;
+      rows = [];
+      paintRows();
+      renderTrips();
+      var permitsNow = (trip.sections || []).reduce(function (a, s) {
+        return a + (s.permits || []).filter(function (p) { return p.hasPermit; }).length;
+      }, 0);
+      msg('publish-msg', 'اتنشر. الرحلات بقت ' + permitsNow + ' تصريح' +
+        (skipped ? ' — و' + skipped + ' اسم من غير تاريخ ميلاد ما اتنشرش' : '') + '.');
+      document.getElementById('trip-sub').textContent =
+        S.people.length + ' اسم — ' + permitsNow + ' عندهم تصريح';
+    } catch (err) {
+      var text = String(err && err.message || '');
+      if (/signed-out|write-failed 401|write-failed 403/.test(text)) {
+        msg('publish-msg', 'الجلسة انتهت. اعمل دخول تاني وكرّر النشر.', true);
+      } else {
+        msg('publish-msg', 'النشر ما كملش (' + text + '). جرّب تاني.', true);
+      }
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  document.getElementById('publish-go').addEventListener('click', publish);
+
+  /* ---------- wiring ---------- */
+
+  document.getElementById('login-form').addEventListener('submit', async function (e) {
     e.preventDefault();
-    msg('login-msg', connected ? 'بنعمل دخول...' : 'الدخول هيتفتح بعد ما نربط مشروع Firebase بحسابك.', !connected);
+    var email = (document.getElementById('email').value || '').trim();
+    var pass = document.getElementById('pass').value || '';
+    if (!email || !pass) { msg('login-msg', 'اكتب الإيميل والباسورد.', true); return; }
+    var go = document.getElementById('login-go');
+    go.disabled = true;
+    msg('login-msg', 'بنعمل دخول...');
+    try {
+      await signIn(email, pass);
+      document.getElementById('pass').value = '';
+      document.getElementById('who').textContent = 'مسجل دخول: ' + S.email;
+      document.getElementById('gate-card').hidden = false;
+      msg('login-msg', '');
+      document.getElementById('sup').focus();
+    } catch (err) {
+      var t = String(err && err.message || '');
+      msg('login-msg', t === 'bad-credentials' ? 'الإيميل أو الباسورد مش صح.'
+        : t === 'too-many' ? 'محاولات كتير. استنى شوية وجرّب تاني.'
+        : 'الدخول ما نجحش. جرّب تاني.', true);
+    } finally { go.disabled = false; }
   });
 
-  document.getElementById('publish-go').addEventListener('click', function () {
-    msg('publish-msg', 'النشر لسه متوقف لحد ما الخدمة تتوصل.');
+  document.getElementById('gate-form').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    var pw = String(document.getElementById('sup').value || '').normalize('NFC').replace(/\u00a0/g, ' ').trim();
+    if (!pw) return;
+    var go = document.getElementById('gate-go');
+    go.disabled = true;
+    msg('gate-msg', 'بنفتح الرحلات...');
+    try {
+      var ok = await openGate(pw);
+      if (!ok) { msg('gate-msg', 'الباسورد مش صح. راجعه وجرّب تاني.', true); return; }
+      S.supPassword = pw;
+      document.getElementById('sup').value = '';
+      msg('gate-msg', '');
+      renderTrips();
+      document.getElementById('trips-card').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } catch (err) {
+      msg('gate-msg', 'تعذّر فتح الرحلات. اتأكد من النت وجرّب تاني.', true);
+    } finally { go.disabled = false; }
   });
 
   window.__admin = {
     arNorm: arNorm, nk: nk, sha256hex: sha256hex, encryptWith: encryptWith,
-    parseQr: parseQr, nameFromOcr: nameFromOcr, connected: connected,
-    setRows: function (r) { rows = r; paintRows(); }, getRows: function () { return rows; }
+    parseQr: parseQr, nameFromOcr: nameFromOcr,
+    state: S, rows: function () { return rows; }
   };
 })();
 </script>
