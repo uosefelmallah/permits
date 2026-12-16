@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="theme-color" content="#08251c">
+<title>لوحة المشرف — تصاريح زيارة الروضة الشريفة</title>
+<link rel="stylesheet" href="style.css?v=0f75b651">
+<link rel="stylesheet" href="theme.css?v=46e5f67e">
+</head>
+<body class="v2">
+<main class="wrap" style="max-width:720px;margin:0 auto;padding:24px 16px 60px">
+
+  <h1 style="font-size:22px;margin-bottom:6px">لوحة المشرف</h1>
+  <p class="lead">ترفع التصاريح بنفسك، والمعتمرين يشوفوها على طول.</p>
+
+  <div id="backend-note" class="notice" style="margin:16px 0">
+    <h2>الخدمة لسه مش متوصلة</h2>
+    <ul>
+      <li>الصفحة دي جاهزة، بس محتاجة مشروع Firebase مربوط بحساب جوجل بتاعك قبل ما تقدر تنشر منها.</li>
+      <li>لحد ما ده يحصل، تقدر تلصق التصاريح وتنزّل الملفات المشفرة، وبعدها نربط النشر.</li>
+    </ul>
+  </div>
+
+  <!-- 1. sign in -->
+  <section class="card" style="padding:16px;border:1.5px solid #e6dfd0;border-radius:16px;background:#fff;margin-bottom:18px">
+    <h2 style="font-size:17px;margin-bottom:10px">دخول المشرف</h2>
+    <form id="login-form" autocomplete="off">
+      <label for="email">الإيميل</label>
+      <input id="email" type="email" autocomplete="username" placeholder="name@example.com">
+      <label for="pass" style="margin-top:10px">الباسورد</label>
+      <input id="pass" type="password" autocomplete="current-password">
+      <button id="login-go" class="primary" type="submit" style="margin-top:12px">دخول</button>
+    </form>
+    <p id="login-msg" class="msg" role="status" aria-live="polite"></p>
+  </section>
+
+  <!-- 2. the rows -->
+  <section class="card" style="padding:16px;border:1.5px solid #e6dfd0;border-radius:16px;background:#fff;margin-bottom:18px">
+    <h2 style="font-size:17px;margin-bottom:6px">التصاريح</h2>
+    <p class="fine" style="margin:0 0 10px">كل سطر: الاسم | تاريخ الميلاد | رقم التصريح | الميعاد. مثال: اسم تجريبي | 1990-01-01 | 1000000001 | 13:50</p>
+    <textarea id="rows" rows="8" style="width:100%;padding:12px;border-radius:12px;border:1.5px solid #e6dfd0;font-family:inherit;font-size:15px" placeholder="الاسم | تاريخ الميلاد | رقم التصريح | الميعاد"></textarea>
+    <button id="parse-go" class="primary" type="button" style="margin-top:12px">راجع الأسماء</button>
+    <p id="parse-msg" class="msg" role="status" aria-live="polite"></p>
+    <div id="parsed"></div>
+  </section>
+
+  <!-- 3. publish -->
+  <section class="card" style="padding:16px;border:1.5px solid #e6dfd0;border-radius:16px;background:#fff">
+    <h2 style="font-size:17px;margin-bottom:10px">النشر</h2>
+    <button id="publish-go" class="primary" type="button" disabled>انشر التصاريح</button>
+    <p class="fine" style="margin-top:10px">النشر متوقف لحد ما الخدمة تتوصل. التشفير بيحصل هنا في المتصفح، والمخزن بياخد نسخة مشفرة بس.</p>
+    <p id="publish-msg" class="msg" role="status" aria-live="polite"></p>
+  </section>
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  /* Firebase config goes here once his project exists. Empty means the page
+     works as a preparation tool only, and nothing can be published. */
+  var FIREBASE = { apiKey: '', projectId: '' };
+  var connected = !!(FIREBASE.apiKey && FIREBASE.projectId);
+
+  var enc = new TextEncoder(), dec = new TextDecoder();
+  var ITERATIONS = 310000;
+
+  function b64(buf) { return btoa(String.fromCharCode.apply(null, new Uint8Array(buf))); }
+  function b64ToBytes(s) {
+    var bin = atob(s), out = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+  function arNorm(s) {
+    return String(s == null ? '' : s).toLowerCase()
+      .replace(/[\u064B-\u0652\u0670\u0640\u06D6-\u06ED]/g, '')
+      .replace(/[\u0623\u0625\u0622\u0671]/g, '\u0627')
+      .replace(/\u0649/g, '\u064A').replace(/\u06CC/g, '\u064A').replace(/\u06A9/g, '\u0643')
+      .replace(/\u0629/g, '\u0647').replace(/\u0624/g, '\u0648').replace(/\u0626/g, '\u064A')
+      .replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim();
+  }
+  var nk = function (s) { return arNorm(s).replace(/\s+/g, ''); };
+
+  async function sha256hex(s) {
+    var buf = await crypto.subtle.digest('SHA-256', enc.encode(s));
+    return Array.from(new Uint8Array(buf)).map(function (b) { return b.toString(16).padStart(2, '0'); }).join('');
+  }
+  async function encryptWith(secret, payload) {
+    var salt = crypto.getRandomValues(new Uint8Array(16));
+    var iv = crypto.getRandomValues(new Uint8Array(12));
+    var base = await crypto.subtle.importKey('raw', enc.encode(secret), 'PBKDF2', false, ['deriveKey']);
+    var key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: salt, iterations: ITERATIONS, hash: 'SHA-256' },
+      base, { name: 'AES-GCM', length: 256 }, false, ['encrypt']);
+    var ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv, tagLength: 128 }, key, enc.encode(JSON.stringify(payload)));
+    return { iterations: ITERATIONS, salt: b64(salt), iv: b64(iv), ct: b64(ct) };
+  }
+
+  function msg(id, text, isErr) {
+    var n = document.getElementById(id);
+    if (!n) return;
+    n.textContent = text || '';
+    n.className = 'msg' + (isErr ? ' err' : '');
+  }
+
+  if (!connected) {
+    document.getElementById('backend-note').hidden = false;
+  } else {
+    document.getElementById('backend-note').hidden = true;
+    document.getElementById('publish-go').disabled = false;
+  }
+
+  document.getElementById('login-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    msg('login-msg', connected
+      ? 'بنعمل دخول...'
+      : 'الدخول هيتفتح بعد ما نربط مشروع Firebase بحسابك.', true);
+  });
+
+  var parsed = [];
+
+  document.getElementById('parse-go').addEventListener('click', function () {
+    var raw = document.getElementById('rows').value || '';
+    parsed = [];
+    var bad = 0;
+    raw.split('\n').forEach(function (line) {
+      var t = line.trim();
+      if (!t) return;
+      var parts = t.split('|').map(function (x) { return x.trim(); });
+      if (parts.length < 2 || !parts[0] || !/^\d{4}-\d{2}-\d{2}$/.test(parts[1])) { bad++; return; }
+      parsed.push({ name: parts[0], dob: parts[1], permit_no: parts[2] || null, slot: parts[3] || null });
+    });
+    var box = document.getElementById('parsed');
+    box.textContent = '';
+    if (!parsed.length) {
+      msg('parse-msg', 'مفيش سطور مفهومة. كل سطر: الاسم | تاريخ الميلاد | رقم التصريح | الميعاد.', true);
+      return;
+    }
+    var list = document.createElement('ul');
+    list.className = 'notice';
+    parsed.slice(0, 8).forEach(function (p) {
+      var li = document.createElement('li');
+      li.textContent = p.name + ' — ' + p.dob + (p.permit_no ? ' — ' + p.permit_no : '');
+      list.appendChild(li);
+    });
+    box.appendChild(list);
+    var extra = parsed.length > 8 ? ' (+' + (parsed.length - 8) + ' كمان)' : '';
+    msg('parse-msg', parsed.length + ' تصريح جاهز' + extra + (bad ? ' — و' + bad + ' سطر مش مفهوم' : ''));
+  });
+
+  /* Exposed for the tests that check the encrypt path matches app2.js?v=63a0a101. */
+  window.__admin = { arNorm: arNorm, nk: nk, sha256hex: sha256hex, encryptWith: encryptWith, connected: connected };
+})();
+</script>
+</body>
+</html>
