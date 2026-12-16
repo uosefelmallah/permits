@@ -873,7 +873,7 @@
       done.appendChild(el('span', null, 'الزيارة خلصت، والتصريح مقفول.'));
       wrap.appendChild(done);
       wrap.appendChild(el('div', 'pass-perf'));
-    } else if (img) {
+    } else if (img && !barcodeDue(p)) {
       var shot = el('div', 'pass-shot');
       var im = el('img');
       im.src = img;
@@ -907,7 +907,7 @@
       var closedActions = el('div', 'pass-actions');
       closedActions.appendChild(el('p', 'pass-note', 'مفيش تحميل بعد الزيارة. لو محتاج إثبات إنك حضرت، كلّم المشرف.'));
       wrap.appendChild(closedActions);
-    } else if (img) {
+    } else if (img && !barcodeDue(p)) {
       var actions = el('div', 'pass-actions');
       actions.appendChild(downloadButton(p, img));
       wrap.appendChild(actions);
