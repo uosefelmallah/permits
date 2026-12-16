@@ -302,6 +302,9 @@ body.v2 .dash-search .search-ico{
 /* The count is its own line above the field, never inside it: the input holds
    only the placeholder and what the supervisor types. */
 body.v2 .dash-search .count{
+  /* style.css still carries an older absolute .count; undo it here so the line
+     can never be drawn over the placeholder. */
+  position:static; top:auto; inset-inline-end:auto; transform:none;
   display:block; margin:0 0 6px; font-size:12.5px; font-weight:600; line-height:1.5;
   color:rgba(255,255,255,.78); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
 }
