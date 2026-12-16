@@ -585,12 +585,16 @@
 
   var COUNTDOWN = { items: [], timer: null };
 
-  var CAIRO = 'Africa/Cairo';
+  /* Every visit time is Medina time (UTC+3, no daylight saving). The instants
+     are stored in UTC, so the counter is right whatever the phone is set to;
+     only the display uses this zone. */
+  var VENUE_TZ = 'Asia/Riyadh';
+  var VENUE_LABEL = 'بتوقيت المدينة المنورة';
 
   function fmtDate(iso) {
     try {
       return new Intl.DateTimeFormat('ar-EG-u-nu-latn', {
-        timeZone: CAIRO, day: 'numeric', month: 'long', year: 'numeric'
+        timeZone: VENUE_TZ, day: 'numeric', month: 'long', year: 'numeric'
       }).format(new Date(iso));
     } catch (e) { return ''; }
   }
@@ -598,7 +602,7 @@
   function fmtTime(iso) {
     try {
       return new Intl.DateTimeFormat('ar-EG-u-nu-latn', {
-        timeZone: CAIRO, hour: 'numeric', minute: '2-digit'
+        timeZone: VENUE_TZ, hour: 'numeric', minute: '2-digit'
       }).format(new Date(iso));
     } catch (e) { return ''; }
   }
@@ -606,7 +610,7 @@
   function fmtWhen(iso) {
     try {
       return new Intl.DateTimeFormat('ar-EG-u-nu-latn', {
-        timeZone: CAIRO, weekday: 'long', day: 'numeric', month: 'long',
+        timeZone: VENUE_TZ, weekday: 'long', day: 'numeric', month: 'long',
         hour: 'numeric', minute: '2-digit'
       }).format(new Date(iso));
     } catch (e) { return ''; }
@@ -676,7 +680,7 @@
 
   function countdownBlock(barcodeAt, onZero) {
     var box = el('div', 'countdown');
-    box.appendChild(el('p', 'countdown-lead', 'الباركود بيظهر ' + fmtWhen(barcodeAt) + ' بتوقيت القاهرة'));
+    box.appendChild(el('p', 'countdown-lead', 'الباركود بيظهر ' + fmtWhen(barcodeAt) + ' ' + VENUE_LABEL));
     var clock = el('div', 'clock');
     clock.setAttribute('role', 'timer');
     var units = [];
