@@ -9,7 +9,7 @@ const dir = process.argv[2] || '.';
 const pages = (await fs.readdir(dir)).filter((f) => f.endsWith('.html'));
 
 const hashes = {};
-for (const target of ['style.css', 'app.js', 'app2.js', 'theme.css']) {
+for (const target of ['style.css', 'app.js', 'app2.js', 'theme.css', 'permit-reader.js']) {
   const buf = await fs.readFile(path.join(dir, target));
   hashes[target] = createHash('sha256').update(buf).digest('hex').slice(0, 8);
 }

@@ -90,6 +90,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
+<script src="permit-reader.js?v=6ea14a8f"></script>
 <script>
 (function () {
   'use strict';
@@ -125,27 +126,11 @@
     for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
     return out;
   }
-  function arNorm(s) {
-    return String(s == null ? '' : s).toLowerCase()
-      .replace(/[\u064B-\u0652\u0670\u0640\u06D6-\u06ED]/g, '')
-      .replace(/[\u0623\u0625\u0622\u0671]/g, '\u0627')
-      .replace(/\u0649/g, '\u064A').replace(/\u06CC/g, '\u064A').replace(/\u06A9/g, '\u0643')
-      .replace(/\u0629/g, '\u0647').replace(/\u0624/g, '\u0648').replace(/\u0626/g, '\u064A')
-      .replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim();
-  }
-  var nk = function (s) { return arNorm(s).replace(/\s+/g, ''); };
-  function lev(a, b) {
-    var m = a.length, n = b.length;
-    if (!m) return n; if (!n) return m;
-    var prev = Array.from({ length: n + 1 }, function (_, i) { return i; }), cur = new Array(n + 1);
-    for (var i = 1; i <= m; i++) {
-      cur[0] = i;
-      for (var j = 1; j <= n; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
-      var t = prev; prev = cur; cur = t;
-    }
-    return prev[n];
-  }
-  function ratio(a, b) { return 1 - lev(a, b) / Math.max(a.length || 1, b.length || 1); }
+  /* Normalising names, the edit-distance ratio and the QR payload all live in
+     the reader, so what happens here is the same reading the local test page
+     exercises. */
+  var PR = window.PermitReader;
+  var arNorm = PR.arNorm, nk = PR.nk, lev = PR.lev, ratio = PR.ratio;
 
   async function sha256hex(s) {
     var buf = await crypto.subtle.digest('SHA-256', enc.encode(s));
@@ -359,76 +344,11 @@
 
   /* ---------- reading a permit image ---------- */
 
-  function parseQr(text) {
-    var m = /^(\d{6,14})AF(\d{12})(\d{12})/.exec(text || '');
-    if (!m) return null;
-    function stamp(s) {
-      return s.slice(0, 4) + '-' + s.slice(4, 6) + '-' + s.slice(6, 8) + 'T' + s.slice(8, 10) + ':' + s.slice(10, 12) + ':00+03:00';
-    }
-    return { permit_no: m[1], visitStart: stamp(m[2]), visitEnd: stamp(m[3]) };
-  }
-
-  function nameFromOcr(text, names) {
-    var lines = String(text || '').split('\n').map(function (l) { return l.trim(); }).filter(Boolean);
-    var best = '', bestScore = -1;
-    lines.forEach(function (l) {
-      var letters = (l.match(/[\u0621-\u064A]/g) || []).length;
-      var digits = (l.match(/[0-9]/g) || []).length;
-      if (letters < 6 || digits > 2) return;
-      var words = l.split(/\s+/).length;
-      var sentencey = /[.،؟!:;]/.test(l) || words > 6 || words < 2;
-      var score;
-      if (names && names.length) {
-        var top = 0;
-        names.forEach(function (nm) { var sc = ratio(nk(l), nk(nm)); if (sc > top) top = sc; });
-        score = top * 10 - (sentencey ? 4 : 0);
-      } else {
-        score = (sentencey ? 0 : 10) + Math.min(letters, 30) / 10;
-      }
-      if (score > bestScore) { bestScore = score; best = l; }
-    });
-    return best.replace(/^[0-9\s:.,-]+/, '').replace(/[0-9]+$/, '').trim();
-  }
-
-  /* The permit image the pilgrim sees: small enough to keep the payload light. */
-  function cardImage(canvas) {
-    var max = 900;
-    var w = canvas.width, h = canvas.height;
-    var scale = Math.min(1, max / Math.max(w, h));
-    var out = document.createElement('canvas');
-    out.width = Math.round(w * scale);
-    out.height = Math.round(h * scale);
-    out.getContext('2d').drawImage(canvas, 0, 0, out.width, out.height);
-    return out.toDataURL('image/jpeg', 0.75);
-  }
-
-  async function readImage(file) {
-    var url = URL.createObjectURL(file);
-    var img = await new Promise(function (res, rej) {
-      var i = new Image();
-      i.onload = function () { res(i); };
-      i.onerror = rej;
-      i.src = url;
-    });
-    var canvas = document.createElement('canvas');
-    var scale = Math.min(2, Math.max(1, 1400 / (img.width || 1)));
-    canvas.width = Math.round(img.width * scale);
-    canvas.height = Math.round(img.height * scale);
-    canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-    var qr = null;
-    try {
-      var pixels = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height);
-      var code = window.jsQR ? window.jsQR(pixels.data, pixels.width, pixels.height) : null;
-      if (code) qr = parseQr(code.data);
-    } catch (e) { qr = null; }
-    var ocrName = '';
-    try {
-      if (window.Tesseract) {
-        var out = await window.Tesseract.recognize(canvas, 'ara');
-        ocrName = nameFromOcr(out && out.data && out.data.text, S.people.map(function (p) { return p.name; }));
-      }
-    } catch (e) { ocrName = ''; }
-    return { qr: qr, ocrName: ocrName, img: cardImage(canvas), thumb: url };
+  /* The reader crops the screenshot to the permit card first and reads the QR
+     and the name off the crop, so the phone's status bar, header and page dots
+     never reach the row or the published card. */
+  function readImage(file) {
+    return PR.readPermit(file, S.people.map(function (p) { return p.name; }));
   }
 
   function bestPerson(name) {
@@ -536,6 +456,13 @@
         chip.textContent = 'جاهز';
       }
       row._note.appendChild(chip);
+      if (!row.cropped) {
+        var cutChip = document.createElement('span');
+        cutChip.className = 'warn';
+        cutChip.textContent = 'الكارت مش متعرف عليه — الصورة هتتنشر زي ما هي';
+        cutChip.style.marginRight = '6px';
+        row._note.appendChild(cutChip);
+      }
     });
   }
 
@@ -555,7 +482,8 @@
       var got = await readImage(list[i]);
       var row = {
         personIndex: null, permit_no: '', slot: '', qrOk: !!got.qr,
-        ocrName: got.ocrName || '', img: got.img, thumb: got.thumb
+        ocrName: got.ocrName || '', img: got.img, thumb: got.thumb,
+        cropped: !!got.cropped
       };
       if (got.qr) {
         row.permit_no = got.qr.permit_no;
@@ -569,7 +497,9 @@
       paintRows();
     }
     var withQr = rows.filter(function (r) { return r.qrOk; }).length;
-    msg('ocr-msg', rows.length + ' تصريح — ' + withQr + ' منهم اتقرا الـ QR بتاعهم. راجع كل سطر قبل النشر.');
+    var cut = rows.filter(function (r) { return r.cropped; }).length;
+    msg('ocr-msg', rows.length + ' تصريح — ' + withQr + ' منهم اتقرا الـ QR بتاعهم، و' + cut +
+      ' اتقصوا على الكارت بس. راجع كل سطر قبل النشر.');
   }
 
   var drop = document.getElementById('drop');
@@ -787,8 +717,8 @@
 
   window.__admin = {
     arNorm: arNorm, nk: nk, sha256hex: sha256hex, encryptWith: encryptWith,
-    parseQr: parseQr, nameFromOcr: nameFromOcr,
-    state: S, rows: function () { return rows; }
+    parseQr: PR.parseQr, nameFromOcr: PR.nameFromOcr, reader: PR,
+    state: S, rows: function () { return rows; }, readImage: readImage
   };
 })();
 </script>
