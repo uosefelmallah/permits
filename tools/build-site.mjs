@@ -11,6 +11,7 @@
  *                  visa: "..." | null,            // optional alternative secret
  *                  passport: "..." | null,        // optional alternative secret
  *                  noBooking: "child" | null,     // no booking at all: nothing to wait for
+ *                  noBookingReason: "..." | null, // the words shown as السبب on that card
  *                  permit: null | { n, slot, permit_no, note, card } } ]
  *   } ] }
  *
@@ -153,6 +154,7 @@ for (const trip of tripsFile.trips) {
       /* A person who carries no booking at all (a child): the card says there
          is nothing to wait for, so no countdown and no barcode. */
       noBooking: person.noBooking || null,
+      noBookingReason: person.noBookingReason || null,
       visitAt: visitTimes[person.section] || null,
       barcodeAt: barcodeAt(visitTimes[person.section]),
       tripTitle: trip.title,
@@ -197,6 +199,7 @@ for (const trip of tripsFile.trips) {
         visitDate: trip.visitDate || '',
         hasPermit: !!permit,
         noBooking: person.noBooking || null,
+        noBookingReason: person.noBookingReason || null,
         pending: pending,
         permitName: permit ? (permit.permitName || null) : null,
         slot: payload.slot,

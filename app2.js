@@ -41,6 +41,9 @@
   }
 
   /* ---------- the supervisor's device memory (تذكرني) ---------- */
+  /* The reason a person has no permit is theirs to set, not a rule in the code. */
+  var WHY_UNDER_EIGHT = 'تحت السن، نسك لا تسمح بإصدار تصاريح للأطفال تحت سن ٨';
+
   var SUP_KEY = 'meeza.sup.v1';
   function readRememberedSupervisor() {
     try {
@@ -811,7 +814,7 @@
       var none = el('div', 'pass-done pass-done--none');
       none.appendChild(el('strong', null, 'ليس لديهم تصريح'));
       none.appendChild(el('span', 'pass-done-label', 'السبب'));
-      none.appendChild(el('span', 'pass-done-why', 'تحت السن، نسك لا تسمح بإصدار تصاريح للأطفال تحت سن ٨'));
+      none.appendChild(el('span', 'pass-done-why', p.noBookingReason || WHY_UNDER_EIGHT));
       wrap.appendChild(none);
       wrap.appendChild(el('div', 'pass-perf'));
     } else if (p.closed) {
@@ -1256,7 +1259,7 @@
       if (payload.name) box.appendChild(el('p', 'state-name', payload.name));
       box.appendChild(stateCard({
         tone: 'pending', icon: 'info', title: 'ليس لديهم تصريح',
-        lines: ['السبب', 'تحت السن، نسك لا تسمح بإصدار تصاريح للأطفال تحت سن ٨'],
+        lines: ['السبب', payload.noBookingReason || WHY_UNDER_EIGHT],
         action: { label: 'رجوع للبحث', onClick: function () { goBackTo('pilgrim'); } }
       }));
     } else if (payload.closed || hasPermit || counting) {
