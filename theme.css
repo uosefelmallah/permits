@@ -365,3 +365,17 @@ body.v2 .empty{
 }
 .state-body h2{margin-bottom:3px}
 body.v2 .person .pass-top{background:linear-gradient(180deg,#0b4a3a,#0a4133)}
+
+/* ---------- a closed section: the visit is done ---------- */
+body.v2 .role-btn--closed::after{background:linear-gradient(180deg,#c2cec7,#a8b7af)}
+body.v2 .role-ico--done{background:#eaf3ee; color:#1f5d4a; border-color:rgba(31,93,74,.18); font-size:22px}
+body.v2 .notice--done{border-color:#cfe0d7; background:#eaf3ee; color:#1f5d4a; margin-bottom:14px}
+body.v2 .notice--done strong{color:#164b3b}
+body.v2 .chip--done{background:#eaf3ee; color:#1f5d4a; border-color:#cfe0d7}
+body.v2 .person--done .person-head{cursor:default}
+body.v2 .pass-done{
+  margin:0 14px; padding:26px 18px; border-radius:14px; text-align:center;
+  background:#eaf3ee; border:1px dashed #b9d0c4; color:#1f5d4a;
+}
+body.v2 .pass-done strong{display:block; font-size:19px; font-weight:700; margin-bottom:6px}
+body.v2 .pass-done span{font-size:14px; color:#3c6b5b}

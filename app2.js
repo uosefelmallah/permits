@@ -522,7 +522,13 @@
 
     wrap.appendChild(el('div', 'pass-perf'));
 
-    if (img) {
+    if (p.closed) {
+      var done = el('div', 'pass-done');
+      done.appendChild(el('strong', null, 'اكتملت الزيارة'));
+      done.appendChild(el('span', null, 'الزيارة خلصت، والتصريح مقفول.'));
+      wrap.appendChild(done);
+      wrap.appendChild(el('div', 'pass-perf'));
+    } else if (img) {
       var shot = el('div', 'pass-shot');
       var im = el('img');
       im.src = img;
@@ -547,7 +553,11 @@
     if (p.note) foot.appendChild(passField('ملاحظة', p.note));
     wrap.appendChild(foot);
 
-    if (img) {
+    if (p.closed) {
+      var closedActions = el('div', 'pass-actions');
+      closedActions.appendChild(el('p', 'pass-note', 'مفيش تحميل بعد الزيارة. لو محتاج إثبات إنك حضرت، كلّم المشرف.'));
+      wrap.appendChild(closedActions);
+    } else if (img) {
       var actions = el('div', 'pass-actions');
       actions.appendChild(downloadButton(p, img));
       wrap.appendChild(actions);
@@ -630,6 +640,18 @@
   }
 
   function renderPerson(p, index, query) {
+    /* A closed section keeps its names for the supervisor but opens no card. */
+    if (state.closed) {
+      var doneRow = el('div', 'person person--done');
+      var doneHead = el('div', 'person-head');
+      if (p.n != null) doneHead.appendChild(el('span', 'num', arNum(p.n)));
+      var doneName = el('span', 'person-name');
+      doneName.appendChild(highlight(p.name || '', query));
+      doneHead.appendChild(doneName);
+      doneHead.appendChild(el('span', 'pending-chip chip--done', 'اكتملت الزيارة'));
+      doneRow.appendChild(doneHead);
+      return doneRow;
+    }
     var person = el('article', 'person');
     person.style.animationDelay = Math.min(index, 14) * 30 + 'ms';
     var pid = 'permit-' + (p.n != null ? p.n : index);
@@ -726,6 +748,7 @@
       var entry = await res.json();
       var data = await decryptRaw(trip.key, entry);
       setMsg('trips-msg', '');
+      state.closed = false;
       state.trip = data;
       renderSections(data);
       show('section');
@@ -743,14 +766,18 @@
     sections.forEach(function (sec) {
       var all = Array.isArray(sec.permits) ? sec.permits : [];
       var withPermit = all.filter(function (p) { return p.hasPermit; }).length;
-      var b = el('button', 'role-btn');
+      var b = el('button', 'role-btn' + (sec.closed ? ' role-btn--closed' : ''));
       b.type = 'button';
-      b.appendChild(el('span', 'role-ico', arNum(withPermit)));
+      b.appendChild(sec.closed
+        ? el('span', 'role-ico role-ico--done', '\u2713')
+        : el('span', 'role-ico', arNum(withPermit)));
       var text = el('span', 'role-txt');
       text.appendChild(el('strong', null, sec.title || sec.key));
-      text.appendChild(el('small', null, withPermit === 0
-        ? arNum(all.length) + ' اسم — مفيش تصاريح لسه'
-        : arNum(withPermit) + ' تصريح من ' + arNum(all.length) + ' اسم'));
+      text.appendChild(el('small', null, sec.closed
+        ? 'اكتملت الزيارة — التصاريح مقفولة'
+        : (withPermit === 0
+          ? arNum(all.length) + ' اسم — مفيش تصاريح لسه'
+          : arNum(withPermit) + ' تصريح من ' + arNum(all.length) + ' اسم')));
       b.appendChild(text);
       b.addEventListener('click', function () { showSection(sec); });
       box.appendChild(b);
@@ -774,8 +801,10 @@
       ? 'مفيش اسم مطابق. جرّب تكتب جزء من الاسم بس.'
       : 'مفيش تصاريح في قسم ' + (sec.title || '') + ' لسه.';
 
+    state.closed = !!sec.closed;
+    document.getElementById('closed-banner').hidden = !state.closed;
     document.getElementById('section-name').textContent = (state.trip && state.trip.date)
-      ? (sec.title || '') + ' • ' + state.trip.date
+      ? (sec.title || '') + ' • ' + state.trip.date + (state.closed ? ' • اكتملت الزيارة' : '')
       : 'لوحة المشرف — ' + (sec.title || '');
     document.getElementById('trip-name').textContent = state.trip ? (state.trip.title || 'تصاريح الرحلة') : 'تصاريح الرحلة';
 
@@ -897,7 +926,9 @@
     if (hasPermit) {
       if (payload.demo) box.appendChild(el('p', 'pass-demo', 'نسخة تجريبية: البيانات وهمية للاختبار فقط، مش تصاريح حقيقية.'));
       box.appendChild(passMarkup(payload));
-      box.appendChild(el('p', 'pass-note', 'صوّر الشاشة أو حمّل التصريح، عشان يفضل معاك حتى من غير نت.'));
+      box.appendChild(el('p', 'pass-note', payload.closed
+        ? 'الزيارة خلصت، والتصريح مقفول.'
+        : 'صوّر الشاشة أو حمّل التصريح، عشان يفضل معاك حتى من غير نت.'));
     } else {
       if (payload.name) box.appendChild(el('p', 'state-name', payload.name));
       box.appendChild(stateCard({
@@ -953,6 +984,7 @@
     state.trip = null;
     state.permits = [];
     document.getElementById('cards').textContent = '';
+    state.closed = false;
     setMsg('trips-msg', '');
     show('role');
   });

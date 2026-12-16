@@ -115,6 +115,9 @@ const legacy = { version: 1, kdf: { name: 'PBKDF2', hash: 'SHA-256', iterations:
 
 for (const trip of tripsFile.trips) {
   const sections = SECTION_ORDER.map((key) => ({ key, title: SECTION_TITLES[key], permits: [] }));
+  /* A section can be closed once its visit is over: the flag travels in the
+     data, so closing or reopening is this one list in the trip source. */
+  const closedSections = new Set(Array.isArray(trip.closedSections) ? trip.closedSections : []);
   const legacyPermits = [];
 
   for (const person of trip.people) {
@@ -127,6 +130,7 @@ for (const trip of tripsFile.trips) {
       name: person.name,
       section: person.section,
       sectionTitle: SECTION_TITLES[person.section],
+      closed: closedSections.has(person.section),
       tripTitle: trip.title,
       tripDate: trip.date || '',
       visitDate: trip.visitDate || '',
@@ -187,7 +191,7 @@ for (const trip of tripsFile.trips) {
     date: trip.date || '',
     visitDate: trip.visitDate || '',
     demo: !!trip.demo,
-    sections: sections.map((s) => ({ key: s.key, title: s.title, count: s.permits.length, permits: s.permits }))
+    sections: sections.map((s) => ({ key: s.key, title: s.title, closed: closedSections.has(s.key), count: s.permits.length, permits: s.permits }))
   };
   const tripKey = b64(crypto.getRandomValues(new Uint8Array(32)));
   const tripFile = opaqueId();
@@ -203,7 +207,7 @@ for (const trip of tripsFile.trips) {
     count: trip.people.length,
     permits: trip.people.filter((p) => p.permit).length,
     gate: trip.people.some((p) => p.dob) ? 'dob' : (trip.people.some((p) => p.visa || p.passport) ? 'number' : null),
-    sections: sections.map((s) => ({ key: s.key, title: s.title, count: s.permits.length, permits: s.permits.filter((p) => p.hasPermit).length }))
+    sections: sections.map((s) => ({ key: s.key, title: s.title, closed: closedSections.has(s.key), count: s.permits.length, permits: s.permits.filter((p) => p.hasPermit).length }))
   });
 
   if (!trip.demo) {
