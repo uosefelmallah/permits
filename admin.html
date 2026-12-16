@@ -59,18 +59,6 @@
     <p id="login-msg" class="msg" role="status" aria-live="polite"></p>
   </section>
 
-  <!-- 2. the supervisor password: it opens the trip table -->
-  <section class="card" id="gate-card" hidden>
-    <h2>باسورد المشرف</h2>
-    <p class="who">الباسورد ده بيفتح جدول الرحلات. مش بيتخزن في المتصفح.</p>
-    <form id="gate-form" autocomplete="off">
-      <label for="sup">الباسورد</label>
-      <input id="sup" type="password" autocomplete="off">
-      <button id="gate-go" class="primary" type="submit" style="margin-top:12px">افتح الرحلات</button>
-    </form>
-    <p id="gate-msg" class="msg" role="status" aria-live="polite"></p>
-  </section>
-
   <!-- 3. the trips -->
   <section class="card" id="trips-card" hidden>
     <h2>الرحلات</h2>
@@ -119,8 +107,7 @@
 
   var enc = new TextEncoder(), dec = new TextDecoder();
   var S = {
-    idToken: null, email: null, supPassword: null,
-    variants: null, variantIndex: null, dataKey: null,
+    idToken: null, email: null, dataKey: null,
     trips: null, trip: null, tripFile: null, tripKey: null, people: []
   };
 
@@ -206,7 +193,9 @@
   /* ---------- the store ---------- */
 
   function fsGet(path) {
-    return fetch(FS + path + '?key=' + encodeURIComponent(FB.apiKey), { cache: 'no-store' })
+    var url = FS + path + '?key=' + encodeURIComponent(FB.apiKey);
+    var headers = S.idToken ? { 'Authorization': 'Bearer ' + S.idToken } : {};
+    return fetch(url, { cache: 'no-store', headers: headers })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (doc) {
         var f = doc && doc.fields;
@@ -293,33 +282,19 @@
 
   /* ---------- the supervisor gate ---------- */
 
-  async function openGate(password) {
-    var entry = await loadJson('data/admin.json', 'meta/admin');
-    if (!entry) throw new Error('admin-unavailable');
-    var variants = Array.isArray(entry.variants) ? entry.variants : [entry];
-    for (var i = 0; i < variants.length; i++) {
-      var data = null;
-      try { data = await decryptWith(password, variants[i]); } catch (e) { continue; }
-      var table = null, dataKey = null;
-      if (Array.isArray(data.trips)) {
-        /* Sealed with the password itself: give the table a key of its own so
-           publishing never needs the other supervisor's password. */
-        table = data.trips;
-        dataKey = b64(crypto.getRandomValues(new Uint8Array(32)));
-      } else if (data.key) {
-        var sealed = await fsGet('meta/adminData');
-        if (!sealed) continue;
-        table = (await decryptRaw(data.key, sealed)).trips || null;
-        dataKey = data.key;
-      }
-      if (!table) continue;
-      S.variants = variants;
-      S.variantIndex = i;
-      S.dataKey = dataKey;
-      S.trips = table;
-      return true;
-    }
-    return false;
+  /* Signing in with the dashboard account is the whole gate: the key to the
+     trip table sits in a document only that account may read, so there is no
+     second password to remember. */
+  async function openTrips() {
+    var keys = await fsGet('admin/keys');
+    if (!keys || !keys.dataKey) throw new Error('no-key');
+    var sealed = await fsGet('meta/adminData');
+    if (!sealed) throw new Error('no-table');
+    var table = (await decryptRaw(keys.dataKey, sealed)).trips;
+    if (!Array.isArray(table)) throw new Error('no-table');
+    S.dataKey = keys.dataKey;
+    S.trips = table;
+    return true;
   }
 
   /* ---------- trips ---------- */
@@ -755,9 +730,6 @@
       msg('publish-msg', 'بنحفظ جدول الرحلات...');
       await fsPut('meta/index', newIndex);
       await fsPut('meta/adminData', await encryptRaw(S.dataKey, { trips: table }));
-      var variants = (S.variants || []).slice();
-      variants[S.variantIndex] = await encryptWith(S.supPassword, { key: S.dataKey });
-      await fsPut('meta/admin', { variants: variants });
 
       S.trip = trip;
       S.trips = table;
@@ -799,34 +771,17 @@
       await signIn(email, pass);
       document.getElementById('pass').value = '';
       document.getElementById('who').textContent = 'مسجل دخول: ' + S.email;
-      document.getElementById('gate-card').hidden = false;
+      msg('login-msg', 'بنفتح الرحلات...');
+      await openTrips();
       msg('login-msg', '');
-      document.getElementById('sup').focus();
+      renderTrips();
+      document.getElementById('trips-card').scrollIntoView({ behavior: 'smooth', block: 'start' });
     } catch (err) {
       var t = String(err && err.message || '');
       msg('login-msg', t === 'bad-credentials' ? 'الإيميل أو الباسورد مش صح.'
         : t === 'too-many' ? 'محاولات كتير. استنى شوية وجرّب تاني.'
+        : t === 'no-key' ? 'الدخول نجح، بس مفتاح الرحلات مش متسجّل للحساب ده بعد. كلّم اللي ظبّط الصفحة.'
         : 'الدخول ما نجحش. جرّب تاني.', true);
-    } finally { go.disabled = false; }
-  });
-
-  document.getElementById('gate-form').addEventListener('submit', async function (e) {
-    e.preventDefault();
-    var pw = String(document.getElementById('sup').value || '').normalize('NFC').replace(/\u00a0/g, ' ').trim();
-    if (!pw) return;
-    var go = document.getElementById('gate-go');
-    go.disabled = true;
-    msg('gate-msg', 'بنفتح الرحلات...');
-    try {
-      var ok = await openGate(pw);
-      if (!ok) { msg('gate-msg', 'الباسورد مش صح. راجعه وجرّب تاني.', true); return; }
-      S.supPassword = pw;
-      document.getElementById('sup').value = '';
-      msg('gate-msg', '');
-      renderTrips();
-      document.getElementById('trips-card').scrollIntoView({ behavior: 'smooth', block: 'start' });
-    } catch (err) {
-      msg('gate-msg', 'تعذّر فتح الرحلات. اتأكد من النت وجرّب تاني.', true);
     } finally { go.disabled = false; }
   });
 
