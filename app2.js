@@ -232,8 +232,78 @@
       var node = document.getElementById('screen-' + s);
       if (node) node.hidden = (s !== name);
     });
-    window.scrollTo(0, 0);
   }
+
+  /* ---------- history ----------
+     One entry per step, so the phone's back button walks the flow instead of
+     leaving the site. Only the role screen is the base entry: from there back
+     leaves the site, as it should. */
+
+  var currentScreen = 'role';
+  var scrollMemory = {};
+
+  function render(name) {
+    if (currentScreen && currentScreen !== name) scrollMemory[currentScreen] = window.scrollY;
+    if (name === 'permits') closeOpenRows();
+    currentScreen = name;
+    show(name);
+    window.scrollTo(0, scrollMemory[name] || 0);
+  }
+
+  function push(name) {
+    if (name === currentScreen) { render(name); return; }
+    try { history.pushState({ screen: name }, '', location.pathname + location.search); } catch (e) {}
+    render(name);
+  }
+
+  function replace(name) {
+    try { history.replaceState({ screen: name }, '', location.pathname + location.search); } catch (e) {}
+    render(name);
+  }
+
+  function closeOpenRows() {
+    var open = document.querySelectorAll('#cards .person.open');
+    for (var i = 0; i < open.length; i++) open[i].classList.remove('open');
+    var box = document.getElementById('cards');
+    if (box) box.classList.remove('dimmed');
+    openEl = null;
+  }
+
+  /* How many entries back each step is, given how the flow was pushed. */
+  function backSteps(from, to) {
+    var path = {
+      'dob>pilgrim': 1, 'card>dob': 1, 'card>pilgrim': 2, 'pilgrim>role': 1,
+      'admin>role': 1, 'trips>role': 1, 'section>trips': 1, 'permits>section': 1,
+      'permits>trips': 2, 'permits>role': 3
+    };
+    return path[from + '>' + to] || 0;
+  }
+
+  function goBackTo(target) {
+    var steps = backSteps(currentScreen, target);
+    if (steps > 0) history.go(-steps);
+    else replace(target);
+  }
+
+  function cleanupOnShow(name) {
+    if (name === 'role') {
+      state.person = null;
+      state.secret = null;
+      document.getElementById('name').value = '';
+      document.getElementById('name-results').textContent = '';
+      setMsg('name-msg', '');
+    }
+    if (name === 'pilgrim') {
+      setMsg('dob-msg', '');
+      document.getElementById('dob').value = '';
+    }
+  }
+
+  window.addEventListener('popstate', function (e) {
+    var name = (e.state && e.state.screen) || 'role';
+    cleanupOnShow(name);
+    render(name);
+  });
 
   function setMsg(id, text, isErr) {
     var node = document.getElementById(id);
@@ -353,7 +423,7 @@
       setDobState({
         tone: 'pending', icon: 'info', title: 'التحقق مش متاح لسه',
         line: 'اسمك موجود، بس التحقق من التصريح مش متاح لسه للرحلة دي. المشرف هو اللي يقدر يفتحلك تصريحك.',
-        action: { label: 'رجوع للبحث', onClick: function () { show('pilgrim'); } }
+        action: { label: 'رجوع للبحث', onClick: function () { goBackTo('pilgrim'); } }
       });
       return;
     }
@@ -364,7 +434,7 @@
       setDobState({
         tone: 'locked', icon: 'lock', title: 'المحاولات خلصت',
         line: 'البيانات غلطت ' + arNum(MAX_TRIES) + ' مرات. كلّم المشرف وهو يفتحلك تصريحك بنفسه.',
-        action: { label: 'رجوع للبحث', onClick: function () { show('pilgrim'); } }
+        action: { label: 'رجوع للبحث', onClick: function () { goBackTo('pilgrim'); } }
       });
     } else {
       setDobState(null);
@@ -400,7 +470,7 @@
     }
     updateGoState();
     paintDobState();
-    show('dob');
+    push('dob');
     setTimeout(function () {
       if (factor && !dobLocked(p.id)) input.focus();
     }, 120);
@@ -661,7 +731,7 @@
       var data = await decryptRaw(state.tripKey, entry);
       state.trip = data;
       var sec = (data.sections || []).filter(function (s) { return s.key === state.section.key; })[0];
-      if (sec) { showSection(sec); show('permits'); }
+      if (sec) { showSection(sec); render('permits'); }
     } catch (e) { /* leave the list as it is */ }
   }
 
@@ -940,7 +1010,7 @@
       state.closed = false;
       state.trip = data;
       renderSections(data);
-      show('section');
+      push('section');
     } catch (err) {
       setMsg('trips-msg', 'تعذّر فتح التصاريح. اتأكد من النت وجرّب تاني.', true);
     }
@@ -968,7 +1038,7 @@
           ? arNum(all.length) + ' اسم — مفيش تصاريح لسه'
           : arNum(withPermit) + ' تصريح من ' + arNum(all.length) + ' اسم')));
       b.appendChild(text);
-      b.addEventListener('click', function () { showSection(sec); });
+      b.addEventListener('click', function () { showSection(sec); push('permits'); });
       box.appendChild(b);
     });
   }
@@ -1010,24 +1080,13 @@
 
     document.getElementById('demo-banner').hidden = !(state.trip && state.trip.demo);
     document.getElementById('q').value = '';
-    show('permits');
     paintPermits();
   }
   /* ---------- events ---------- */
 
   function backTo(target) {
-    if (target === 'role') {
-      state.person = null;
-      document.getElementById('name').value = '';
-      document.getElementById('name-results').textContent = '';
-      setMsg('name-msg', '');
-    }
-    if (target === 'pilgrim') {
-      setMsg('dob-msg', '');
-      document.getElementById('dob').value = '';
-    }
     if (target === 'trips' && !state.trips) target = 'role';
-    show(target);
+    goBackTo(target);
   }
 
   Array.prototype.forEach.call(document.querySelectorAll('[data-back]'), function (b) {
@@ -1035,7 +1094,7 @@
   });
 
   document.getElementById('role-pilgrim').addEventListener('click', function () {
-    show('pilgrim');
+    push('pilgrim');
     setTimeout(function () { document.getElementById('name').focus(); }, 120);
     loadIndex().catch(function () {});
   });
@@ -1043,7 +1102,7 @@
   document.getElementById('role-admin').addEventListener('click', function () {
     document.getElementById('admin-pw').value = '';
     setMsg('admin-msg', '');
-    show('admin');
+    push('admin');
     setTimeout(function () { document.getElementById('admin-pw').focus(); }, 120);
   });
 
@@ -1136,10 +1195,10 @@
         line: pending
           ? 'اسمك موجود في ' + (payload.tripTitle || 'الرحلة') + '، والمشرف بيتأكد من الاسم على التصريح قبل ميعاد الزيارة.'
           : 'اسمك موجود في ' + (payload.tripTitle || 'الرحلة') + '، بس التصريح لسه مجاش. كلّم المشرف قبل ميعاد الزيارة.',
-        action: { label: 'رجوع للبحث', onClick: function () { show('pilgrim'); } }
+        action: { label: 'رجوع للبحث', onClick: function () { goBackTo('pilgrim'); } }
       }));
     }
-    show('card');
+    push('card');
   }
   document.getElementById('admin-form').addEventListener('submit', async function (e) {
     e.preventDefault();
@@ -1160,7 +1219,7 @@
       renderTrips(state.trips);
       document.getElementById('admin-pw').value = '';
       setMsg('admin-msg', '');
-      show('trips');
+      replace('trips');
     } catch (err) {
       setMsg('admin-msg', 'الباسورد مش صح. راجعه وجرّب تاني.', true);
     } finally {
@@ -1190,10 +1249,10 @@
     document.getElementById('cards').textContent = '';
     state.closed = false;
     setMsg('trips-msg', '');
-    show('role');
+    goBackTo('role');
   });
 
-  show('role');
+  replace('role');
 
   /* Offline after the first visit: the shell, the fonts and the names index. */
   if ('serviceWorker' in navigator) {
