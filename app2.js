@@ -396,7 +396,11 @@
       hits.slice(0, 15).forEach(function (p) {
         var b = el('button', 'result');
         b.type = 'button';
-        b.appendChild(highlight(p.name, q));
+        /* The whole name is one element: a bare text node next to a <mark> would
+           become two flex items of the row and pick up the row's gap. */
+        var label = el('span', 'result-name');
+        label.appendChild(highlight(p.name, q));
+        b.appendChild(label);
         b.addEventListener('click', function () { pickPerson(p); });
         box.appendChild(b);
       });

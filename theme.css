@@ -140,6 +140,7 @@ body.v2 .result{
 }
 body.v2 .result::after{content:"‹"; color:var(--ink-mute); font-size:20px; line-height:1}
 body.v2 .result:active{background:#fbf9f3; border-color:var(--brand-2)}
+body.v2 .result-name{display:inline; min-width:0}
 /* A matched run is coloured in place and nothing else: no padding, margin or
    radius, so the name keeps its exact spacing and never reads as two words. */
 body.v2 mark,body.v2 .result mark,body.v2 .person mark{
