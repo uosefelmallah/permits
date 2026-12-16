@@ -693,7 +693,6 @@
       units.push({ key: u[0], node: num, cell: cell });
     });
     box.appendChild(clock);
-    box.appendChild(el('p', 'countdown-note', 'العد بيخلص لوحده، والتصريح بيفتح من غير ما تعمل ريفريش.'));
     var item = { target: new Date(barcodeAt).getTime(), units: units, box: box, fired: false, onZero: onZero || null };
     paintCountdown(item);
     COUNTDOWN.items.push(item);
@@ -805,9 +804,7 @@
       actions.appendChild(downloadButton(p, img));
       wrap.appendChild(actions);
     } else if (barcodeDue(p)) {
-      var counting = el('div', 'pass-actions');
-      counting.appendChild(el('p', 'pass-note', 'الباركود لسه مجاش. سيب الصفحة مفتوحة، وهيفتح لوحده في ميعاده.'));
-      wrap.appendChild(counting);
+      /* No explanatory line under the counter. */
     } else if (p.barcodeAt) {
       var late = el('div', 'pass-actions');
       late.appendChild(el('p', 'pass-note', 'الميعاد جه، والباركود لسه مجاش. اعمل ريفريش، ولو لسه مش ظاهر كلّم المشرف.'));
