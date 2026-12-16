@@ -1,7 +1,7 @@
 /* Offline shell for the permit page: after one visit the page, its fonts and
    the names index open without a connection, and any card already opened stays
    readable at the gate. */
-var VERSION = 'meeza-v2';
+var VERSION = 'meeza-v3';
 var SHELL = [
   './',
   './index.html',
@@ -56,7 +56,7 @@ self.addEventListener('fetch', function (event) {
      copy is the fallback when the phone has no connection. */
   if (isDocument || isData) {
     event.respondWith(
-      fetch(request).then(function (response) {
+      fetch(request, { cache: 'reload' }).then(function (response) {
         return cachePut(request, response);
       }).catch(function () {
         return caches.match(request, { ignoreSearch: true }).then(function (hit) {

@@ -166,5 +166,28 @@
 </main>
 
 <script src="app2.js?v=1c54d46d"></script>
+<script>
+/* A phone that still holds a page from an older deploy would keep showing the
+   old flow from its offline cache. This drops any cache that is not the current
+   one and reloads once, so the newest build always wins. */
+(function () {
+  var CURRENT = 'meeza-v3';
+  if (!('caches' in window)) return;
+  var guard = 'meeza-reset';
+  try { if (sessionStorage.getItem(guard) === '1') { sessionStorage.removeItem(guard); return; } } catch (e) {}
+  caches.keys().then(function (keys) {
+    var stale = keys.filter(function (k) { return k.indexOf(CURRENT) !== 0; });
+    if (!stale.length) return;
+    try { sessionStorage.setItem(guard, '1'); } catch (e) {}
+    Promise.all(stale.map(function (k) { return caches.delete(k); })).then(function () {
+      var regs = (navigator.serviceWorker && navigator.serviceWorker.getRegistrations)
+        ? navigator.serviceWorker.getRegistrations() : Promise.resolve([]);
+      return regs.then(function (list) {
+        return Promise.all((list || []).map(function (r) { return r.unregister(); }));
+      });
+    }).then(function () { location.reload(); });
+  }).catch(function () {});
+})();
+</script>
 </body>
 </html>
