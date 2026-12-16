@@ -977,7 +977,7 @@
       var sec = state.section || {};
       name.appendChild(sec.barcodeAt && new Date(sec.barcodeAt).getTime() > Date.now()
         ? chipCountdown(sec.barcodeAt, refreshTripSection)
-        : el('span', 'pending-chip', 'لسه من غير تصريح'));
+        : el('span', 'pending-chip', 'confirmed and waiting qr'));
     }
     head.appendChild(name);
     var chev = el('span', 'chev');
@@ -1139,7 +1139,7 @@
     var noBookingCount = all.filter(function (p) { return p.noBooking; }).length;
     if (noBookingCount) stats.appendChild(statChip('ليس لديهم تصريح', noBookingCount));
     var missing = all.length - withPermit.length - pendingCount - noBookingCount;
-    if (missing > 0) stats.appendChild(statChip('لسه من غير تصريح', missing));
+    if (missing > 0) stats.appendChild(statChip('confirmed and waiting qr', missing));
 
     document.getElementById('demo-banner').hidden = !(state.trip && state.trip.demo);
     document.getElementById('q').value = '';
