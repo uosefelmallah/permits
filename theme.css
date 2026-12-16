@@ -291,18 +291,24 @@ body.v2 .stats{display:flex; flex-wrap:wrap; gap:7px; margin-top:11px}
 .stat--gold b{color:#fff6d8}
 body.v2 .dash-search{position:relative; margin-top:12px}
 body.v2 .dash-search input{
-  width:100%; padding:13px 42px 13px 14px; font-size:16px; border-radius:12px; border:0;
+  width:100%; padding:13px 78px 13px 46px; font-size:16px; border-radius:12px; border:0;
   background:rgba(255,255,255,.97); color:var(--ink);
   box-shadow:0 2px 10px rgba(0,0,0,.18);
 }
 body.v2 .dash-search .search-ico{
-  position:absolute; inset-inline-end:14px; top:50%; transform:translateY(-50%);
+  position:absolute; right:auto; left:14px; inset-inline-end:14px; top:50%; transform:translateY(-50%);
   color:#6f7d76; pointer-events:none; display:grid; place-items:center;
 }
 body.v2 .dash-search .count{
-  position:absolute; inset-inline-start:14px; top:50%; transform:translateY(-50%);
+  position:absolute; right:14px; left:auto; inset-inline-start:14px; top:50%; transform:translateY(-50%);
+  max-width:calc(100% - 120px); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
   font-size:12px; font-weight:600; color:#5f6d66; pointer-events:none;
 }
+/* The chips row and the search field never share space: the chips wrap in their
+   own flow, the search field always sits below them. */
+body.v2 .dash-bar{position:relative; z-index:1}
+body.v2 .stats{row-gap:7px; margin-bottom:2px}
+body.v2 .stat{max-width:100%}
 body.v2 .wrap{max-width:640px; padding:16px 14px 40px}
 
 body.v2 .cards.list{gap:9px}
