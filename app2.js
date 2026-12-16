@@ -765,8 +765,8 @@
 
     if (noBooking) {
       var none = el('div', 'pass-done pass-done--none');
-      none.appendChild(el('strong', null, 'مش محتاج تصريح'));
-      none.appendChild(el('span', null, 'طفل مش على حجز، فمفيش باركود ولا ميعاد.')); 
+      none.appendChild(el('strong', null, 'ليس لديهم تصريح'));
+      none.appendChild(el('span', null, 'السبب: تحت السن، نسك لا تسمح بإصدار تصاريح للأطفال تحت سن ٨'));
       wrap.appendChild(none);
       wrap.appendChild(el('div', 'pass-perf'));
     } else if (p.closed) {
@@ -922,7 +922,7 @@
     var name = el('span', 'person-name');
     name.appendChild(highlight(p.name || '', query));
     if (p.noBooking) {
-      name.appendChild(el('span', 'pending-chip chip--none', 'طفل — مش محتاج تصريح'));
+      name.appendChild(el('span', 'pending-chip chip--none', 'ليس لديهم تصريح'));
     } else if (p.pending) {
       name.appendChild(el('span', 'pending-chip', 'تأكيد الاسم'));
     } else if (!p.hasPermit) {
@@ -1089,7 +1089,7 @@
     stats.appendChild(statChip('اسم في القسم', all.length));
     if (pendingCount) stats.appendChild(statChip('محتاج تأكيد', pendingCount, true));
     var noBookingCount = all.filter(function (p) { return p.noBooking; }).length;
-    if (noBookingCount) stats.appendChild(statChip('مش محتاج تصريح', noBookingCount));
+    if (noBookingCount) stats.appendChild(statChip('ليس لديهم تصريح', noBookingCount));
     var missing = all.length - withPermit.length - pendingCount - noBookingCount;
     if (missing > 0) stats.appendChild(statChip('لسه من غير تصريح', missing));
 
@@ -1196,8 +1196,8 @@
     if (payload.noBooking && !hasPermit && !payload.closed) {
       if (payload.name) box.appendChild(el('p', 'state-name', payload.name));
       box.appendChild(stateCard({
-        tone: 'pending', icon: 'info', title: 'مش محتاج تصريح',
-        line: 'الطفل ده مش على حجز، ومش محتاج تصريح. مفيش باركود هيظهر، ومفيش ميعاد تستناه.',
+        tone: 'pending', icon: 'info', title: 'ليس لديهم تصريح',
+        line: 'السبب: تحت السن، نسك لا تسمح بإصدار تصاريح للأطفال تحت سن ٨',
         action: { label: 'رجوع للبحث', onClick: function () { goBackTo('pilgrim'); } }
       }));
     } else if (payload.closed || hasPermit || counting) {
