@@ -381,7 +381,7 @@
     return workerPromise;
   }
 
-  async function readName(card, names) {
+  async function readName(card, names, opts) {
     var tries = [];
     var worker = await getWorker();
     if (!worker) return { name: '', pass: 0, tries: tries };
@@ -393,8 +393,10 @@
     var name1 = nameFromOcr(data.text, names);
     tries.push({ pass: 'whole card', name: name1, score: +scoreName(name1, names).toFixed(3) });
 
-    /* A clean match needs no second look. */
+    /* A clean match needs no second look, and a batch of screenshots is read
+       with the one pass: the rows are reviewed anyway and the queue matters. */
     if (scoreName(name1, names) >= 0.95) return { name: name1, pass: 1, tries: tries };
+    if (opts && opts.fast) return { name: name1, pass: 1, tries: tries };
 
     var pick = bestLine(data.lines, names);
     if (!pick || !pick.bbox) return { name: name1, pass: 1, tries: tries };
@@ -433,7 +435,7 @@
   }
 
   /* From the file he drops to the row it fills. */
-  async function readPermit(file, names) {
+  async function readPermit(file, names, opts) {
     var url = URL.createObjectURL(file);
     var img = await loadImage(url);
     var full = document.createElement('canvas');
@@ -451,7 +453,7 @@
     var qr = (inside && inside.parsed) || (whole && whole.parsed) || null;
 
     var read = { name: '', pass: 0, tries: [] };
-    try { read = await readName(card, names); } catch (e) { read = { name: '', pass: 0, tries: [] }; }
+    try { read = await readName(card, names, opts); } catch (e) { read = { name: '', pass: 0, tries: [] }; }
 
     var image = cardImage(card);
     return {

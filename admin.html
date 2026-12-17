@@ -90,7 +90,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
-<script src="permit-reader.js?v=6ea14a8f"></script>
+<script src="permit-reader.js?v=7624574c"></script>
 <script>
 (function () {
   'use strict';
@@ -347,8 +347,8 @@
   /* The reader crops the screenshot to the permit card first and reads the QR
      and the name off the crop, so the phone's status bar, header and page dots
      never reach the row or the published card. */
-  function readImage(file) {
-    return PR.readPermit(file, S.people.map(function (p) { return p.name; }));
+  function readImage(file, fast) {
+    return PR.readPermit(file, S.people.map(function (p) { return p.name; }), { fast: !!fast });
   }
 
   function bestPerson(name) {
@@ -430,6 +430,18 @@
     var note = document.createElement('div');
     wrap.appendChild(note);
     row._note = note;
+
+    var rm = document.createElement('button');
+    rm.type = 'button';
+    rm.textContent = 'شيل السطر';
+    rm.style.css?v=0f75b651Text = 'margin-top:10px;background:none;border:0;padding:0;font:inherit;font-size:13px;' +
+      'color:#9a3b2e;text-decoration:underline;cursor:pointer';
+    rm.addEventListener('click', function () {
+      var at = rows.indexOf(row);
+      if (at >= 0) rows.splice(at, 1);
+      paintRows();
+    });
+    wrap.appendChild(rm);
     return wrap;
   }
 
@@ -439,6 +451,7 @@
     if (!row.permit_no) out.push('رقم التصريح');
     if (!row.slot) out.push('الميعاد');
     if (!row.qrOk) out.push('QR مش مقروء');
+    if (row.broken) out.push('الصورة مش متقريّة');
     return out;
   }
 
@@ -473,33 +486,46 @@
     refresh();
   }
 
+  /* A batch of screenshots: every file gets its own row the moment it is read,
+     and a file that cannot be read becomes a row that says so instead of
+     stopping the rest of the batch. */
   async function addFiles(files) {
     var list = Array.prototype.slice.call(files || []);
     if (!list.length) return;
     if (!S.people.length) { msg('ocr-msg', 'اختار رحلة الأول.', true); return; }
-    msg('ocr-msg', 'بنقرا ' + list.length + ' صورة...');
+    var batch = list.length;
+    var broken = 0;
     for (var i = 0; i < list.length; i++) {
-      var got = await readImage(list[i]);
+      msg('ocr-msg', 'بنقرا ' + (i + 1) + ' من ' + batch + ' — ' + (batch - i - 1) + ' فاضلين...');
+      var got = null;
+      try {
+        got = await readImage(list[i], batch > 3);
+      } catch (e) {
+        got = null;
+      }
       var row = {
-        personIndex: null, permit_no: '', slot: '', qrOk: !!got.qr,
-        ocrName: got.ocrName || '', img: got.img, thumb: got.thumb,
-        cropped: !!got.cropped
+        personIndex: null, permit_no: '', slot: '', qrOk: !!(got && got.qr),
+        ocrName: (got && got.ocrName) || '', img: got && got.img, thumb: got && got.thumb,
+        cropped: !!(got && got.cropped), broken: !got
       };
-      if (got.qr) {
+      if (got && got.qr) {
         row.permit_no = got.qr.permit_no;
         row.slot = got.qr.visitStart.slice(11, 16);
       }
-      if (got.ocrName) {
+      if (got && got.ocrName) {
         var hit = bestPerson(got.ocrName);
         if (hit) row.personIndex = personIndex(hit.person);
       }
+      if (!got) broken++;
       rows.push(row);
       paintRows();
     }
     var withQr = rows.filter(function (r) { return r.qrOk; }).length;
     var cut = rows.filter(function (r) { return r.cropped; }).length;
-    msg('ocr-msg', rows.length + ' تصريح — ' + withQr + ' منهم اتقرا الـ QR بتاعهم، و' + cut +
-      ' اتقصوا على الكارت بس. راجع كل سطر قبل النشر.');
+    var ready = rows.filter(function (r) { return rowProblems(r).length === 0; }).length;
+    msg('ocr-msg', batch + ' صورة — ' + withQr + ' منهم اتقرا الـ QR، ' + cut + ' اتقصوا على الكارت، ' +
+      ready + ' سطر جاهز للنشر' + (broken ? '، و' + broken + ' صورة مش متقريّة (شيلها أو اقراها لوحدها)' : '') +
+      '. راجع كل سطر قبل النشر.');
   }
 
   var drop = document.getElementById('drop');
@@ -715,10 +741,15 @@
     } finally { go.disabled = false; }
   });
 
+  /* The page's own steps, exposed so a headless run can drive the same code
+     path the supervisor drives by hand: sign in, open the trips, pick one,
+     fill the rows, publish. Nothing here is reachable without the password. */
   window.__admin = {
     arNorm: arNorm, nk: nk, sha256hex: sha256hex, encryptWith: encryptWith,
     parseQr: PR.parseQr, nameFromOcr: PR.nameFromOcr, reader: PR,
-    state: S, rows: function () { return rows; }, readImage: readImage
+    state: S, rows: function () { return rows; }, readImage: readImage,
+    signIn: signIn, openTrips: openTrips, chooseTrip: chooseTrip, publish: publish,
+    bestPerson: bestPerson, paintRows: paintRows
   };
 })();
 </script>
