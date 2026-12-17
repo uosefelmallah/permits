@@ -1305,7 +1305,10 @@
        countdown instead of an empty slot. */
     var counting = !payload.closed && !pending && !payload.noBooking && barcodeDue(payload);
 
-    if (payload.noBooking && !hasPermit && !payload.closed) {
+    /* Someone with no permit for another reason (a visit inside the last year,
+       say) gets the plain statement and nothing that suggests there is a
+       barcode to wait for or to download. */
+    if (payload.noBooking && !payload.closed) {
       if (payload.name) box.appendChild(el('p', 'state-name', payload.name));
       box.appendChild(stateCard({
         tone: 'pending', icon: 'info', title: 'ليس لديهم تصريح',
