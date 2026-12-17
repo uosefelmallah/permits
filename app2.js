@@ -777,9 +777,9 @@
     if (!live.length && COUNTDOWN.timer) { clearInterval(COUNTDOWN.timer); COUNTDOWN.timer = null; }
   }
 
-  function countdownBlock(barcodeAt, onZero) {
+  function countdownBlock(barcodeAt, onZero, lead) {
     var box = el('div', 'countdown');
-    box.appendChild(el('p', 'countdown-lead', 'الباركود هيظهر'));
+    box.appendChild(el('p', 'countdown-lead', lead || 'الباركود هيظهر'));
     box.appendChild(el('p', 'countdown-label', 'متبقي'));
     var clock = el('div', 'clock');
     clock.setAttribute('role', 'timer');
@@ -876,7 +876,7 @@
     } else if (img) {
       /* The barcode is drawn the moment the card opens. The countdown above it
          is information, not a gate: nobody waits for it to finish. */
-      if (barcodeDue(p)) wrap.appendChild(countdownBlock(p.barcodeAt, p.onBarcodeDue || refreshCard));
+      if (barcodeDue(p)) wrap.appendChild(countdownBlock(p.barcodeAt, p.onBarcodeDue || refreshCard, 'متبقي على ميعاد الباركود'));
       var shot = el('div', 'pass-shot');
       var im = el('img');
       im.src = img;
