@@ -26,7 +26,8 @@
   .row .grid .full{grid-column:1 / -1}
   .row input,.row select{width:100%;padding:10px 12px;font-size:15px;border-radius:10px;border:1.4px solid #e0d9c9;background:#fff;color:#12251d}
   .row small{display:block;font-size:11.5px;color:#5f6d66;margin-bottom:4px;font-weight:600}
-  .warn{display:inline-block;margin-top:8px;font-size:12px;font-weight:700;color:#8a4b00;background:#fdf3d6;border:1px solid #ecd9a5;border-radius:999px;padding:3px 10px}
+  .warn{display:block;width:fit-content;max-width:100%;margin-top:6px;font-size:12px;font-weight:700;color:#8a4b00;background:#fdf3d6;border:1px solid #ecd9a5;border-radius:999px;padding:3px 10px}
+  .ok{display:block;width:fit-content;max-width:100%;margin-top:6px;font-size:12px;font-weight:700;color:#0b5a3f;background:#e8f6ee;border:1px solid #bfe3ce;border-radius:999px;padding:3px 10px}
   .ok{display:inline-block;margin-top:8px;font-size:12px;font-weight:700;color:#1f5d4a;background:#eaf3ee;border:1px solid #cfe0d7;border-radius:999px;padding:3px 10px}
   .thumb{width:100%;max-width:180px;border-radius:10px;border:1px solid #e6dfd0;display:block;margin-top:10px}
   .trips{display:grid;gap:10px;margin-top:6px}
@@ -473,7 +474,6 @@
         var cutChip = document.createElement('span');
         cutChip.className = 'warn';
         cutChip.textContent = 'الكارت مش متعرف عليه — الصورة هتتنشر زي ما هي';
-        cutChip.style.marginRight = '6px';
         row._note.appendChild(cutChip);
       }
     });
