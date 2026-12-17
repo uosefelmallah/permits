@@ -18,8 +18,8 @@ for (const page of pages) {
   const file = path.join(dir, page);
   let html = await fs.readFile(file, 'utf8');
   for (const target of Object.keys(hashes)) {
-    const re = new RegExp(target.replace('.', '\\.') + '(\\?v=[a-f0-9]+)?', 'g');
-    html = html.replace(re, target + '?v=' + hashes[target]);
+    const re = new RegExp('(["\'])' + target.replace('.', '\\.') + '(\\?v=[a-f0-9]+)?\\1', 'g');
+    html = html.replace(re, '$1' + target + '?v=' + hashes[target] + '$1');
   }
   await fs.writeFile(file, html);
   console.log(page + ' stamped');

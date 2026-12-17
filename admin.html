@@ -434,8 +434,8 @@
     var rm = document.createElement('button');
     rm.type = 'button';
     rm.textContent = 'شيل السطر';
-    rm.style.css?v=0f75b651Text = 'margin-top:10px;background:none;border:0;padding:0;font:inherit;font-size:13px;' +
-      'color:#9a3b2e;text-decoration:underline;cursor:pointer';
+    rm.setAttribute('style', 'margin-top:10px;background:none;border:0;padding:0;font:inherit;font-size:13px;' +
+      'color:#9a3b2e;text-decoration:underline;cursor:pointer');
     rm.addEventListener('click', function () {
       var at = rows.indexOf(row);
       if (at >= 0) rows.splice(at, 1);
