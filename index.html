@@ -32,32 +32,76 @@
   <div class="gate-glow" aria-hidden="true"></div>
   <div class="gate-card trips-card">
     <div class="mark" aria-hidden="true"><span>Athar-Rawda</span></div>
-    <h1>تصاريح زيارة الروضة الشريفة</h1>
-    <p class="lead">اختار الرحلة بتاعتك.</p>
-    <ul class="trip-list">
-      <li class="trip is-open">
-        <div class="trip-text">
-          <b>أعمار المنار</b>
-          <span>20 ديسمبر 2026</span>
-        </div>
-        <a class="trip-btn" href="trip.html#t=t-20-12&amp;k=wSPdp5p0BVqYGdHSvDQiTQ1mtv0Srjr1sT9pHgZnbjA">تصاريح الرحلة</a>
-      </li>
-      <li class="trip is-done">
-        <div class="trip-text">
-          <b>أعمار المنار</b>
-          <span>15 ديسمبر 2026</span>
-        </div>
-        <span class="trip-done">اكتملت الزيارة</span>
-      </li>
-      <li class="trip is-done">
-        <div class="trip-text">
-          <b>البتول أجياد</b>
-          <span>14 ديسمبر 2026</span>
-        </div>
-        <span class="trip-done">اكتملت الزيارة</span>
-      </li>
-    </ul>
+
+    <div class="step" id="step-role">
+      <h1>من أنت؟</h1>
+      <p class="lead">اختار طريقة الدخول.</p>
+      <div class="role-grid">
+        <button type="button" class="role-btn" data-role="pilgrim">
+          <b>معتمر</b>
+          <span>اعرض تصريحك الشخصي</span>
+        </button>
+        <button type="button" class="role-btn" data-role="admin">
+          <b>مشرف</b>
+          <span>إدارة الرحلات وكشوف الأسماء</span>
+        </button>
+      </div>
+      <p class="hint">اطبع التصريح معاك عند باب الروضة الشريفة، والزم ميعاد زيارتك المحدد.</p>
+    </div>
+
+    <div class="step" id="step-trips" hidden>
+      <h1>تصاريح زيارة الروضة الشريفة</h1>
+      <p class="lead">اختار الرحلة بتاعتك.</p>
+      <ul class="trip-list">
+        <li class="trip is-open">
+          <div class="trip-text">
+            <b>أعمار المنار</b>
+            <span>20 ديسمبر 2026</span>
+          </div>
+          <a class="trip-btn" href="trip.html#t=t-20-12&amp;k=wSPdp5p0BVqYGdHSvDQiTQ1mtv0Srjr1sT9pHgZnbjA">تصاريح الرحلة</a>
+        </li>
+        <li class="trip is-done">
+          <div class="trip-text">
+            <b>أعمار المنار</b>
+            <span>15 ديسمبر 2026</span>
+          </div>
+          <span class="trip-done">اكتملت الزيارة</span>
+        </li>
+        <li class="trip is-done">
+          <div class="trip-text">
+            <b>البتول أجياد</b>
+            <span>14 ديسمبر 2026</span>
+          </div>
+          <span class="trip-done">اكتملت الزيارة</span>
+        </li>
+      </ul>
+      <button type="button" class="back-link" data-back>‹ رجوع</button>
+    </div>
   </div>
 </section>
+<script>
+  (function () {
+    var role = document.getElementById('step-role');
+    var trips = document.getElementById('step-trips');
+    if (!role || !trips) return;
+
+    function show(step) {
+      role.hidden = step !== 'role';
+      trips.hidden = step !== 'trips';
+      window.scrollTo(0, 0);
+    }
+
+    role.addEventListener('click', function (e) {
+      var btn = e.target.closest('[data-role]');
+      if (!btn) return;
+      if (btn.getAttribute('data-role') === 'admin') { window.location.href = 'admin.html'; return; }
+      show('trips');
+    });
+
+    trips.addEventListener('click', function (e) {
+      if (e.target.closest('[data-back]')) show('role');
+    });
+  })();
+</script>
 </body>
 </html>

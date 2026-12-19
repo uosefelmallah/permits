@@ -85,14 +85,25 @@
 
 /* ---------- desktop: card on one side, mosque on the other ---------- */
 @media (min-width:900px){
+  /* half the screen is the mosque, half is the panel */
   #screen-role{
     display:grid;
-    grid-template-columns:minmax(380px,460px) minmax(0,1fr);
-    align-items:center;
-    gap:clamp(24px,4vw,72px);
-    padding:40px 5vw;
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+    grid-template-rows:1fr;
+    align-items:stretch;
+    gap:0;
+    padding:0;
+    min-height:100vh;
   }
-  #screen-role .gate-card{width:100%; max-width:460px; justify-self:center}
+  #screen-role .hero{
+    grid-column:2; grid-row:1;
+    position:relative; inset:auto; width:auto; height:100%; min-height:100vh;
+  }
+  #screen-role .gate-card{
+    grid-column:1; grid-row:1;
+    width:calc(100% - clamp(36px,7vw,110px)); max-width:520px;
+    justify-self:center; align-self:center; margin:0;
+  }
   .hero-photo{
     background-image:url("img/mosque-hero-2000.webp");
     background-position:46% 100%;
@@ -117,6 +128,8 @@
   .bird{width:17px; height:9px}
   .b3{width:20px; height:10px}
   #screen-role{padding-bottom:26px}
+  .role-grid{grid-template-columns:1fr}
+  #screen-role .gate-card h1{font-size:clamp(20px,5.6vw,24px)}
 }
 
 /* ---------- motion ---------- */
@@ -153,6 +166,31 @@
 }
 @keyframes heroFlap{from{transform:scaleY(1.15)} to{transform:scaleY(-.45)}}
 
+/* ---------- who is this: pilgrim or supervisor ---------- */
+.step[hidden]{display:none}
+.role-grid{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:16px 0 12px}
+.role-btn{
+  display:flex; flex-direction:column; align-items:flex-start; gap:4px;
+  padding:15px 14px; border-radius:14px; text-align:start; cursor:pointer;
+  font-family:inherit; color:inherit;
+  background:rgba(255,255,255,.66);
+  border:1px solid rgba(11,74,58,.12);
+  box-shadow:0 1px 0 rgba(255,255,255,.7) inset;
+}
+.role-btn b{font-size:16px; font-weight:700; color:var(--ink)}
+.role-btn span{font-size:12.5px; line-height:1.45; color:var(--ink-mute)}
+.role-btn:hover{border-color:rgba(11,74,58,.28)}
+.role-btn:active{transform:translateY(1px)}
+.hint{
+  margin:0; padding:11px 13px; border-radius:12px;
+  background:var(--gold-soft); border:1px solid rgba(181,142,24,.28);
+  color:#6b5210; font-size:12.5px; line-height:1.65;
+}
+.back-link{
+  margin-top:14px; padding:6px 0; border:0; background:none; cursor:pointer;
+  font-family:inherit; font-size:13.5px; font-weight:600; color:var(--brand);
+}
+
 /* ---------- the trips on the front page ---------- */
 #screen-role .trips-card{max-width:460px}
 #screen-role .trips-card h1{margin-bottom:4px}
@@ -182,3 +220,8 @@
   border-radius:999px; padding:7px 13px;
 }
 .trip.is-done{background:rgba(255,255,255,.42)}
+
+/* ---------- phone: the two choices stack ---------- */
+@media (max-width:760px){
+  .role-grid{grid-template-columns:1fr}
+}
