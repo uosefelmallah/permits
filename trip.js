@@ -344,12 +344,12 @@
 
   function push(name) {
     if (name === currentScreen) { render(name); return; }
-    try { history.pushState({ screen: name }, '', location.pathname + location.search); } catch (e) {}
+    try { history.pushState({ screen: name }, '', location.pathname + location.search + location.hash); } catch (e) {}
     render(name);
   }
 
   function replace(name) {
-    try { history.replaceState({ screen: name }, '', location.pathname + location.search); } catch (e) {}
+    try { history.replaceState({ screen: name }, '', location.pathname + location.search + location.hash); } catch (e) {}
     render(name);
   }
 
