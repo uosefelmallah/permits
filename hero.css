@@ -153,10 +153,32 @@
 }
 @keyframes heroFlap{from{transform:scaleY(1.15)} to{transform:scaleY(-.45)}}
 
-/* ---------- the public page is closed ---------- */
-#screen-role.is-closed .closed-card{
-  text-align:center;
-  padding:36px 26px 32px;
+/* ---------- the trips on the front page ---------- */
+#screen-role .trips-card{max-width:460px}
+#screen-role .trips-card h1{margin-bottom:4px}
+.trip-list{list-style:none; margin:16px 0 0; padding:0; display:grid; gap:10px}
+.trip{
+  display:flex; align-items:center; justify-content:space-between; gap:12px;
+  flex-wrap:wrap;
+  padding:12px 14px; border-radius:14px;
+  background:rgba(255,255,255,.62);
+  border:1px solid rgba(11,74,58,.10);
 }
-#screen-role.is-closed .closed-card .mark{margin-bottom:14px}
-#screen-role.is-closed .closed-card h1{margin:0; font-size:clamp(26px,7vw,34px)}
+.trip-text{display:flex; flex-direction:column; gap:3px; min-width:0}
+.trip-text b{font-size:16px; font-weight:700; color:var(--ink)}
+.trip-text span{font-size:12.5px; color:var(--ink-mute)}
+.trip-btn{
+  flex:none; text-decoration:none; white-space:nowrap;
+  font-size:14px; font-weight:700; color:#fff;
+  padding:10px 15px; border-radius:11px;
+  background:linear-gradient(160deg,#0d5c44,#083a2c);
+  box-shadow:0 8px 18px rgba(8,58,44,.22);
+}
+.trip-btn:active{transform:translateY(1px)}
+.trip-done{
+  flex:none; white-space:nowrap;
+  font-size:12.5px; font-weight:700; color:var(--brand);
+  background:var(--gold-soft); border:1px solid rgba(181,142,24,.28);
+  border-radius:999px; padding:7px 13px;
+}
+.trip.is-done{background:rgba(255,255,255,.42)}
