@@ -5,17 +5,12 @@
    gulls crossing. Plain HTML + CSS. No JavaScript, no library,
    no video, no canvas.
 
-   Install: link this file after theme.css and put the hero markup
-   inside <section id="screen-role"> as its first child.
+   Install: link this file after style.css and put the hero markup
+   inside <section id="gate"> as its first child.
    ============================================================ */
 
-#screen-role{
-  position:relative; isolation:isolate;
-  background:
-    radial-gradient(120% 70% at 88% -8%, #0c3a30 0%, rgba(12,58,48,0) 58%),
-    linear-gradient(165deg,#04121a 0%,#061d1c 58%,#03100f 100%);
-}
-#screen-role .gate-card{position:relative; z-index:2}
+#gate{position:relative; isolation:isolate}
+#gate .gate-card{position:relative; z-index:2}
 
 /* ---------- layers ---------- */
 .hero{
@@ -83,10 +78,9 @@
 .b4{top:42%; width:20px; height:10px; opacity:.8}
 .b5{top:30%; width:16px; height:8px; opacity:.62}
 
-/* ---------- desktop: card on one side, mosque on the other ---------- */
+/* ---------- desktop: the mosque is a column on the left, the panel takes the rest ---------- */
 @media (min-width:900px){
-  /* the mosque is a column on the left, the panel takes the rest */
-  #screen-role{
+  #gate{
     display:grid;
     grid-template-columns:minmax(0,1fr) clamp(120px,17vw,260px);
     grid-template-rows:1fr;
@@ -95,13 +89,13 @@
     padding:0;
     min-height:100vh;
   }
-  #screen-role .hero{
+  #gate .hero{
     grid-column:2; grid-row:1;
     position:relative; inset:auto; width:auto; height:100%; min-height:100vh;
   }
-  #screen-role .gate-card{
+  #gate .gate-card{
     grid-column:1; grid-row:1;
-    width:calc(100% - clamp(36px,7vw,110px)); max-width:520px;
+    width:calc(100% - clamp(36px,7vw,110px)); max-width:460px;
     justify-self:center; align-self:center; margin:0;
   }
   .hero-photo{
@@ -117,19 +111,15 @@
 
 /* ---------- phone: a banner about 350px tall, card sliding up over it ---------- */
 @media (max-width:760px){
-  #screen-role{display:block; padding:0}
+  #gate{display:block; padding:0; padding-bottom:26px}
   .hero{height:350px; bottom:auto}
-  #screen-role .gate-card{
+  #gate .gate-card{
     width:calc(100% - 32px); max-width:420px;
     margin:calc(350px - 46px) auto 0;
-    padding-bottom:26px;
   }
   .hero-photo{background-position:42% 100%}
   .bird{width:17px; height:9px}
   .b3{width:20px; height:10px}
-  #screen-role{padding-bottom:26px}
-  .role-grid{grid-template-columns:1fr}
-  #screen-role .gate-card h1{font-size:clamp(20px,5.6vw,24px)}
 }
 
 /* ---------- motion ---------- */
@@ -165,63 +155,3 @@
   to{transform:translate3d(114vw,-24px,0)}
 }
 @keyframes heroFlap{from{transform:scaleY(1.15)} to{transform:scaleY(-.45)}}
-
-/* ---------- who is this: pilgrim or supervisor ---------- */
-.step[hidden]{display:none}
-.role-grid{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:16px 0 12px}
-.role-btn{
-  display:flex; flex-direction:column; align-items:flex-start; gap:4px;
-  padding:15px 14px; border-radius:14px; text-align:start; cursor:pointer;
-  font-family:inherit; color:inherit;
-  background:rgba(255,255,255,.66);
-  border:1px solid rgba(11,74,58,.12);
-  box-shadow:0 1px 0 rgba(255,255,255,.7) inset;
-}
-.role-btn b{font-size:16px; font-weight:700; color:var(--ink)}
-.role-btn span{font-size:12.5px; line-height:1.45; color:var(--ink-mute)}
-.role-btn:hover{border-color:rgba(11,74,58,.28)}
-.role-btn:active{transform:translateY(1px)}
-.hint{
-  margin:0; padding:11px 13px; border-radius:12px;
-  background:var(--gold-soft); border:1px solid rgba(181,142,24,.28);
-  color:#6b5210; font-size:12.5px; line-height:1.65;
-}
-.back-link{
-  margin-top:14px; padding:6px 0; border:0; background:none; cursor:pointer;
-  font-family:inherit; font-size:13.5px; font-weight:600; color:var(--brand);
-}
-
-/* ---------- the trips on the front page ---------- */
-#screen-role .trips-card{max-width:460px}
-#screen-role .trips-card h1{margin-bottom:4px}
-.trip-list{list-style:none; margin:16px 0 0; padding:0; display:grid; gap:10px}
-.trip{
-  display:flex; align-items:center; justify-content:space-between; gap:12px;
-  flex-wrap:wrap;
-  padding:12px 14px; border-radius:14px;
-  background:rgba(255,255,255,.62);
-  border:1px solid rgba(11,74,58,.10);
-}
-.trip-text{display:flex; flex-direction:column; gap:3px; min-width:0}
-.trip-text b{font-size:16px; font-weight:700; color:var(--ink)}
-.trip-text span{font-size:12.5px; color:var(--ink-mute)}
-.trip-btn{
-  flex:none; text-decoration:none; white-space:nowrap;
-  font-size:14px; font-weight:700; color:#fff;
-  padding:10px 15px; border-radius:11px;
-  background:linear-gradient(160deg,#0d5c44,#083a2c);
-  box-shadow:0 8px 18px rgba(8,58,44,.22);
-}
-.trip-btn:active{transform:translateY(1px)}
-.trip-done{
-  flex:none; white-space:nowrap;
-  font-size:12.5px; font-weight:700; color:var(--brand);
-  background:var(--gold-soft); border:1px solid rgba(181,142,24,.28);
-  border-radius:999px; padding:7px 13px;
-}
-.trip.is-done{background:rgba(255,255,255,.42)}
-
-/* ---------- phone: the two choices stack ---------- */
-@media (max-width:760px){
-  .role-grid{grid-template-columns:1fr}
-}

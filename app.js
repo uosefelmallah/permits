@@ -131,6 +131,11 @@
       im.decoding = 'async';
       shot.appendChild(im);
       body.appendChild(shot);
+    } else if (p.hasPermit === false) {
+      /* No permit at all yet: say so, and still show the name. */
+      var wait = el('div', 'barcode');
+      wait.textContent = 'لسه من غير تصريح';
+      body.appendChild(wait);
     } else {
       var bar = el('div', 'barcode');
       bar.textContent = 'الباركود بيظهر قبل الميعاد بساعتين';

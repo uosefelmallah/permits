@@ -5,14 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow, noarchive">
 <meta name="theme-color" content="#08251c">
-<title>تصاريح زيارة الروضة الشريفة</title>
-<link rel="preload" href="fonts/cairo-arabic.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=0f75b651">
-<link rel="stylesheet" href="theme.css?v=46e5f67e">
+<title>تصاريح المعتمرين</title>
+<link rel="stylesheet" href="style.css?v=317dc4bf">
 <link rel="stylesheet" href="hero.css">
 </head>
-<body class="v2">
-<section id="screen-role" class="gate">
+<body>
+
+<section id="gate" class="gate">
   <!-- ============ hero: the mosque at night ============ -->
   <div class="hero">
     <div class="hero-fade" aria-hidden="true">
@@ -30,78 +29,86 @@
     </div>
   </div>
   <div class="gate-glow" aria-hidden="true"></div>
-  <div class="gate-card trips-card">
+  <div class="gate-card">
     <div class="mark" aria-hidden="true"><span>Athar-Rawda</span></div>
-
-    <div class="step" id="step-role">
-      <h1>من أنت؟</h1>
-      <p class="lead">اختار طريقة الدخول.</p>
-      <div class="role-grid">
-        <button type="button" class="role-btn" data-role="pilgrim">
-          <b>معتمر</b>
-          <span>اعرض تصريحك الشخصي</span>
-        </button>
-        <button type="button" class="role-btn" data-role="admin">
-          <b>مشرف</b>
-          <span>إدارة الرحلات وكشوف الأسماء</span>
-        </button>
-      </div>
-      <p class="hint">اطبع التصريح معاك عند باب الروضة الشريفة، والزم ميعاد زيارتك المحدد.</p>
-    </div>
-
-    <div class="step" id="step-trips" hidden>
-      <h1>تصاريح زيارة الروضة الشريفة</h1>
-      <p class="lead">اختار الرحلة بتاعتك.</p>
-      <ul class="trip-list">
-        <li class="trip is-open">
-          <div class="trip-text">
-            <b>أعمار المنار</b>
-            <span>20 ديسمبر 2026</span>
-          </div>
-          <a class="trip-btn" href="trip.html#t=t-20-12&amp;k=wSPdp5p0BVqYGdHSvDQiTQ1mtv0Srjr1sT9pHgZnbjA">تصاريح الرحلة</a>
-        </li>
-        <li class="trip is-done">
-          <div class="trip-text">
-            <b>أعمار المنار</b>
-            <span>15 ديسمبر 2026</span>
-          </div>
-          <span class="trip-done">اكتملت الزيارة</span>
-        </li>
-        <li class="trip is-done">
-          <div class="trip-text">
-            <b>البتول أجياد</b>
-            <span>14 ديسمبر 2026</span>
-          </div>
-          <span class="trip-done">اكتملت الزيارة</span>
-        </li>
-      </ul>
-      <button type="button" class="back-link" data-back>‹ رجوع</button>
-    </div>
+    <h1>تصاريح المعتمرين</h1>
+    <p class="lead">اكتب باسورد الرحلة اللي جالك من المنظم، وهتلاقي تصريحك بالاسم.</p>
+    <form id="gate-form" autocomplete="off">
+      <label for="pw">باسورد الرحلة</label>
+      <input id="pw" type="password" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" required>
+      <button id="go" class="primary" type="submit">
+        <span class="btn-label">دخول</span>
+        <span class="spinner" aria-hidden="true"></span>
+      </button>
+    </form>
+    <p id="msg" class="msg" role="status" aria-live="polite"></p>
+    <p class="fine">الباسورد بيختلف من رحلة لرحلة. لو مش شغال، اطلبه من اللي باعتلك اللينك.</p>
   </div>
 </section>
+
+<main id="app" hidden>
+  <div class="appbar">
+    <div class="appbar-in">
+      <div class="appbar-top">
+        <div class="appbar-text">
+          <p class="eyebrow">تصاريح المعتمرين</p>
+          <h1 id="trip-name"></h1>
+          <p class="meta">
+            <span id="trip-count" class="chip"></span>
+            <span id="trip-meta"></span>
+          </p>
+        </div>
+        <button id="lock" class="ghost" type="button">خروج</button>
+      </div>
+      <div class="search">
+        <input id="q" type="search" placeholder="اكتب اسمك للبحث" autocomplete="off" aria-label="ابحث باسمك">
+        <span id="count" class="count" aria-live="polite"></span>
+      </div>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <p id="demo-banner" class="demo" hidden>نسخة تجريبية: البيانات وهمية للاختبار فقط، مش تصاريح حقيقية.</p>
+
+    <aside class="notice" id="notice">
+      <h2>قبل ما تمشي</h2>
+      <ul>
+        <li>لو باركودك لسه مظهرش يبقى ميعاد زيارتك ٨ وتلت، فاستنى تلت ساعه واعمل ريفريش هتلاقي الباركود ظهر</li>
+        <li>ميعاد زيارتك مكتوب على كارتك.</li>
+        <li>الباركود بيظهر قبل ميعادك بساعتين تقريباً.</li>
+        <li>اعمل تحديث للصفحة عشان تشوفه.</li>
+      </ul>
+    </aside>
+
+    <a class="jump" id="under1-link" href="under-1.html">
+      <span class="jump-badge" aria-hidden="true">٠</span>
+      <span class="jump-text">تصاريح المعتمرين الأقل من سنه</span>
+      <span class="jump-count" id="under1-count" hidden></span>
+      <span class="jump-arrow" aria-hidden="true">‹</span>
+    </a>
+
+    <div id="cards" class="cards"></div>
+    <p id="empty" class="empty" hidden>مفيش اسم مطابق. جرّب تكتب جزء من الاسم بس.</p>
+
+  </div>
+</main>
+
 <script>
+  /* A build from before today left an offline cache behind. Drop it so this
+     page is the one people actually see. */
   (function () {
-    var role = document.getElementById('step-role');
-    var trips = document.getElementById('step-trips');
-    if (!role || !trips) return;
-
-    function show(step) {
-      role.hidden = step !== 'role';
-      trips.hidden = step !== 'trips';
-      window.scrollTo(0, 0);
-    }
-
-    role.addEventListener('click', function (e) {
-      var btn = e.target.closest('[data-role]');
-      if (!btn) return;
-      if (btn.getAttribute('data-role') === 'admin') { window.location.href = 'admin.html'; return; }
-      show('trips');
-    });
-
-    trips.addEventListener('click', function (e) {
-      if (e.target.closest('[data-back]')) show('role');
-    });
+    if (!('serviceWorker' in navigator)) return;
+    navigator.serviceWorker.getRegistrations().then(function (rs) {
+      if (!rs.length) return;
+      rs.forEach(function (r) { r.unregister(); });
+      if (window.caches) caches.keys().then(function (ks) { ks.forEach(function (k) { caches.delete(k); }); });
+      if (!sessionStorage.getItem('sw-off')) {
+        sessionStorage.setItem('sw-off', '1');
+        location.reload();
+      }
+    }).catch(function () {});
   })();
 </script>
+<script src="app.js?v=omra1"></script>
 </body>
 </html>
