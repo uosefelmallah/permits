@@ -1479,8 +1479,8 @@
     var el = document.getElementById('trip-name');
     if (el && state.tripTitle) el.textContent = state.tripTitle;
     if (state.tripTitle) document.title = 'تصاريح ' + state.tripTitle;
-  }).catch(function () {
+  }).catch(function (e) {
     var el = document.getElementById('trip-name');
-    if (el) el.textContent = 'اللينك مش مكتمل';
+    if (el) el.textContent = 'ERR ' + String(e && e.message || e) + ' | ' + String(location.hash).slice(0, 24);
   });
 })();
