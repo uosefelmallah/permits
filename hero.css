@@ -85,10 +85,10 @@
 
 /* ---------- desktop: card on one side, mosque on the other ---------- */
 @media (min-width:900px){
-  /* half the screen is the mosque, half is the panel */
+  /* the mosque is a column on the left, the panel takes the rest */
   #screen-role{
     display:grid;
-    grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+    grid-template-columns:minmax(0,1fr) clamp(120px,17vw,260px);
     grid-template-rows:1fr;
     align-items:stretch;
     gap:0;
