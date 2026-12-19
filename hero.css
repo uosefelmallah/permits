@@ -83,17 +83,6 @@
 .b4{top:42%; width:20px; height:10px; opacity:.8}
 .b5{top:30%; width:16px; height:8px; opacity:.62}
 
-/* ---------- credit ---------- */
-.hero-credit{
-  position:absolute; inset-inline:0; bottom:9px; z-index:2;
-  margin:0; text-align:center;
-  font-size:11px; line-height:1.5;
-  color:rgba(255,255,255,.62);
-  text-shadow:0 1px 3px rgba(0,0,0,.55);
-  pointer-events:auto;
-}
-.hero-credit a{color:rgba(255,255,255,.8); text-decoration:underline; text-underline-offset:2px}
-
 /* ---------- desktop: card on one side, mosque on the other ---------- */
 @media (min-width:900px){
   #screen-role{
@@ -127,7 +116,6 @@
   .hero-photo{background-position:42% 100%}
   .bird{width:17px; height:9px}
   .b3{width:20px; height:10px}
-  .hero-credit{position:static; margin:16px 16px 0; font-size:10.5px}
   #screen-role{padding-bottom:26px}
 }
 
