@@ -314,6 +314,18 @@
 
   /* ---------- trips ---------- */
 
+  /* A person counts as having a permit when there is an actual permit on
+     them: a permit number, or the barcode image the older trips carry
+     instead of a number. hasPermit alone can be true before either
+     arrives, so it never drives a count. */
+  function hasPermitArtifact(p) {
+    return !!(p && (p.permit_no || p.barcode));
+  }
+
+  function countPermits(sec) {
+    return (sec && sec.permits || []).filter(hasPermitArtifact).length;
+  }
+
   function renderTrips() {
     var box = document.getElementById('trip-list');
     box.textContent = '';
@@ -354,13 +366,13 @@
           S.people.push({
             section: sec.key, sectionTitle: sec.title || SECTION_TITLES[sec.key] || '',
             n: p.n, name: p.name, dob: p.dob,
-            hasPermit: !!p.hasPermit, slot: p.slot || '', permit_no: p.permit_no || ''
+            hasPermit: !!p.hasPermit, slot: p.slot || '', permit_no: p.permit_no || '', barcode: p.barcode || null
           });
         });
       });
       document.getElementById('trip-title').textContent = payload.title || 'التصاريح';
       document.getElementById('trip-sub').textContent =
-        S.people.length + ' اسم — ' + S.people.filter(function (p) { return p.hasPermit; }).length + ' عندهم تصريح';
+        S.people.length + ' اسم — ' + S.people.filter(hasPermitArtifact).length + ' عندهم تصريح';
       document.getElementById('upload-card').hidden = false;
       document.getElementById('publish-card').hidden = false;
       rows = [];
@@ -699,14 +711,14 @@
         copy.demo = !!trip.demo;
         copy.count = (trip.sections || []).reduce(function (a, s) { return a + (s.permits || []).length; }, 0);
         copy.permits = (trip.sections || []).reduce(function (a, s) {
-          return a + (s.permits || []).filter(function (p) { return p.hasPermit; }).length;
+          return a + countPermits(s);
         }, 0);
         copy.sections = (trip.sections || []).map(function (s) {
           return {
             key: s.key, title: s.title, closed: !!s.closed,
             visitAt: s.visitAt || null, barcodeAt: s.barcodeAt || null,
             count: (s.permits || []).length,
-            permits: (s.permits || []).filter(function (p) { return p.hasPermit; }).length
+            permits: countPermits(s)
           };
         });
         return copy;
@@ -722,7 +734,7 @@
       paintRows();
       renderTrips();
       var permitsNow = (trip.sections || []).reduce(function (a, s) {
-        return a + (s.permits || []).filter(function (p) { return p.hasPermit; }).length;
+        return a + countPermits(s);
       }, 0);
       msg('publish-msg', 'اتنشر. الرحلات بقت ' + permitsNow + ' تصريح' +
         (skipped ? ' — و' + skipped + ' اسم من غير تاريخ ميلاد ما اتنشرش' : '') + '.');

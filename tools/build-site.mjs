@@ -237,12 +237,12 @@ for (const trip of tripsFile.trips) {
     date: trip.date || '',
     demo: !!trip.demo,
     count: trip.people.length,
-    permits: trip.people.filter((p) => p.permit).length,
+    permits: sections.reduce((a, s) => a + s.permits.filter((p) => p.permit_no || p.barcode).length, 0),
     gate: trip.people.some((p) => p.dob) ? 'dob' : (trip.people.some((p) => p.visa || p.passport) ? 'number' : null),
     sections: sections.map((s) => ({
       key: s.key, title: s.title, closed: closedSections.has(s.key),
       visitAt: visitTimes[s.key] || null, barcodeAt: barcodeAt(visitTimes[s.key]),
-      count: s.permits.length, permits: s.permits.filter((p) => p.hasPermit).length
+      count: s.permits.length, permits: s.permits.filter((p) => p.permit_no || p.barcode).length
     }))
   });
 
