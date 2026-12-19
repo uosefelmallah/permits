@@ -109,7 +109,7 @@
 
   var enc = new TextEncoder(), dec = new TextDecoder();
   var S = {
-    idToken: null, email: null, dataKey: null,
+    idToken: null, email: null, dataKey: null, pw: null,
     trips: null, trip: null, tripFile: null, tripKey: null, people: []
   };
 
@@ -200,6 +200,24 @@
     return staticJson(file);
   }
 
+  /* The names index is sealed with the supervisor password (PBKDF2 +
+     AES-GCM, the same scheme as every other file here), so the public
+     copies list nobody. A plaintext index still opens as it always did. */
+  function isSealed(v) {
+    return !!(v && v.ct && v.iv && v.salt);
+  }
+  async function openIndex(raw) {
+    if (!isSealed(raw)) return raw;
+    if (!S.pw) throw new Error('sign-in-again');
+    var key = await crypto.subtle.importKey('raw', enc.encode(S.pw), 'PBKDF2', false, ['deriveKey']);
+    var derived = await crypto.subtle.deriveKey(
+      { name: 'PBKDF2', salt: b64ToBytes(raw.salt), iterations: raw.iterations || ITERATIONS, hash: 'SHA-256' },
+      key, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+    var plain = await crypto.subtle.decrypt(
+      { name: 'AES-GCM', iv: b64ToBytes(raw.iv), tagLength: 128 }, derived, b64ToBytes(raw.ct));
+    return JSON.parse(dec.decode(plain));
+  }
+
   /* Writes need the signed-in supervisor: the rules allow nobody else. */
   async function fsPut(path, value) {
     if (!S.idToken) throw new Error('signed-out');
@@ -264,6 +282,7 @@
     }
     S.idToken = data.idToken;
     S.email = data.email || email;
+    S.pw = password;
   }
 
   /* ---------- the supervisor gate ---------- */
@@ -638,7 +657,7 @@
 
       /* The names index: this trip's entries are rebuilt, the other trips stay. */
       msg('publish-msg', 'بنحدّث كشف الأسماء...');
-      var index = await loadJson('data/index.json', 'meta/index') || { version: 2, meta: null, people: [] };
+      var index = await openIndex(await loadJson('data/index.json', 'meta/index')) || { version: 2, meta: null, people: [] };
       var others = (index.people || []).filter(function (p) { return p.trip !== trip.id; });
       var mine = [];
       (trip.sections || []).forEach(function (sec) {
@@ -684,7 +703,7 @@
       });
 
       msg('publish-msg', 'بنحفظ جدول الرحلات...');
-      await fsPut('meta/index', newIndex);
+      await fsPut('meta/index', await encryptWith(S.pw, newIndex));
       await fsPut('meta/adminData', await encryptRaw(S.dataKey, { trips: table }));
 
       S.trip = trip;
