@@ -209,13 +209,23 @@
   async function openIndex(raw) {
     if (!isSealed(raw)) return raw;
     if (!S.pw) throw new Error('sign-in-again');
-    var key = await crypto.subtle.importKey('raw', enc.encode(S.pw), 'PBKDF2', false, ['deriveKey']);
-    var derived = await crypto.subtle.deriveKey(
-      { name: 'PBKDF2', salt: b64ToBytes(raw.salt), iterations: raw.iterations || ITERATIONS, hash: 'SHA-256' },
-      key, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
-    var plain = await crypto.subtle.decrypt(
-      { name: 'AES-GCM', iv: b64ToBytes(raw.iv), tagLength: 128 }, derived, b64ToBytes(raw.ct));
-    return JSON.parse(dec.decode(plain));
+    /* One sealed copy, or one per supervisor password: the first that opens
+       is the one that counts. */
+    var tries = Array.isArray(raw.variants) ? raw.variants : [raw];
+    var lastErr = null;
+    for (var i = 0; i < tries.length; i++) {
+      var entry = tries[i];
+      try {
+        var base = await crypto.subtle.importKey('raw', enc.encode(S.pw), 'PBKDF2', false, ['deriveKey']);
+        var derived = await crypto.subtle.deriveKey(
+          { name: 'PBKDF2', salt: b64ToBytes(entry.salt), iterations: entry.iterations || ITERATIONS, hash: 'SHA-256' },
+          base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+        var plain = await crypto.subtle.decrypt(
+          { name: 'AES-GCM', iv: b64ToBytes(entry.iv), tagLength: 128 }, derived, b64ToBytes(entry.ct));
+        return JSON.parse(dec.decode(plain));
+      } catch (e) { lastErr = e; }
+    }
+    throw lastErr || new Error('index-unreadable');
   }
 
   /* Writes need the signed-in supervisor: the rules allow nobody else. */

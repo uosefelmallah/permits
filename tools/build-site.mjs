@@ -15,8 +15,8 @@
  *                  permit: null | { n, slot, permit_no, note, card } } ]
  *   } ] }
  *
- * Writes, all encrypted except index.json (names only):
- *   data/index.json           names for the pilgrim search
+ * Writes, everything sealed:
+ *   data/index.json           the names index, sealed with the supervisor password
  *   data/cards/<id>.json      one person's card, keyed from name + birth date
  *   data/admin.json           trip table for the supervisor, with each trip's
  *                             own random key inside, so the supervisor password
@@ -264,7 +264,12 @@ index.meta = {
   minYear: dobYears.length ? Math.min.apply(null, dobYears) - 2 : 1940
 };
 
-await fs.writeFile(path.join(dataDir, 'index.json'), JSON.stringify(index));
+/* The names index is sealed with the supervisor password, one copy per
+   password, so the published file lists nobody. admin.html opens it after
+   sign-in. */
+const indexVariants = [];
+for (const pw of supervisorPasswords) indexVariants.push(await encrypt(pw, index));
+await fs.writeFile(path.join(dataDir, 'index.json'), JSON.stringify({ v: 1, variants: indexVariants }));
 const adminVariants = [];
 for (const pw of supervisorPasswords) adminVariants.push(await encrypt(pw, { trips: adminTrips }));
 await fs.writeFile(path.join(dataDir, 'admin.json'), JSON.stringify({ variants: adminVariants }));
