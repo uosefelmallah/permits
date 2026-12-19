@@ -164,3 +164,11 @@
   to{transform:translate3d(114vw,-24px,0)}
 }
 @keyframes heroFlap{from{transform:scaleY(1.15)} to{transform:scaleY(-.45)}}
+
+/* ---------- the public page is closed ---------- */
+#screen-role.is-closed .closed-card{
+  text-align:center;
+  padding:36px 26px 32px;
+}
+#screen-role.is-closed .closed-card .mark{margin-bottom:14px}
+#screen-role.is-closed .closed-card h1{margin:0; font-size:clamp(26px,7vw,34px)}
