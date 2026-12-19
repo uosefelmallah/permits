@@ -434,8 +434,18 @@
   async function loadTripLink() {
     var p = linkParams();
     if (!p.t || !p.k) throw new Error('link-incomplete');
-    var raw = await staticJson('links/' + p.t + '.json');
-    if (!raw || !raw.ct || !raw.iv) throw new Error('link-missing');
+    /* The names file is the one thing this page must not fail on, so a dead
+       first fetch gets a second try before the page gives up. */
+    var raw = null;
+    for (var attempt = 0; attempt < 2 && !raw; attempt++) {
+      try { raw = await staticJson('links/' + p.t + '.json'); }
+      catch (e) {
+        if (attempt) throw e;
+        await new Promise(function (r) { setTimeout(r, 900); });
+      }
+    }
+    if (!raw) throw new Error('link-unavailable');
+    if (!raw.ct || !raw.iv) throw new Error('link-missing');
     var key = await crypto.subtle.importKey('raw', b64uToBytes(p.k), { name: 'AES-GCM' }, false, ['decrypt']);
     var plain = await crypto.subtle.decrypt(
       { name: 'AES-GCM', iv: b64ToBytes(raw.iv), tagLength: 128 }, key, b64ToBytes(raw.ct));
@@ -1474,6 +1484,12 @@
 
   replace('role');
 
+  /* Straight to the name search: this page is one trip, not the front door. */
+  (function openPilgrim() {
+    var b = document.getElementById('role-pilgrim');
+    if (b) b.click();
+  })();
+
   /* Fill the trip name from the link, and warm the names list. */
   loadIndex().then(function () {
     var el = document.getElementById('trip-name');
@@ -1481,6 +1497,11 @@
     if (state.tripTitle) document.title = 'تصاريح ' + state.tripTitle;
   }).catch(function (e) {
     var el = document.getElementById('trip-name');
-    if (el) el.textContent = 'ERR ' + String(e && e.message || e) + ' | ' + String(location.hash).slice(0, 24);
+    var why = String(e && e.message || e);
+    if (el) {
+      el.textContent = (why === 'link-incomplete' || why === 'link-missing')
+        ? 'اللينك مش مكتمل'
+        : 'تعذّر فتح اللينك، جرّب تحديث الصفحة';
+    }
   });
 })();
