@@ -1198,7 +1198,7 @@
     var box = document.getElementById('section-list');
     box.textContent = '';
     var sections = Array.isArray(trip.sections) ? trip.sections : [];
-    document.getElementById('section-lead').textContent = (trip.title || '') + ' — اختار القسم.';
+    document.getElementById('section-lead').textContent = arNum(trip.title || '') + ' — اختار القسم.';
     sections.forEach(function (sec) {
       var all = Array.isArray(sec.permits) ? sec.permits : [];
       var withPermit = all.filter(function (p) { return p.hasPermit; }).length;
@@ -1243,9 +1243,9 @@
     state.closed = !!sec.closed;
     document.getElementById('closed-banner').hidden = !state.closed;
     document.getElementById('section-name').textContent = (state.trip && state.trip.date)
-      ? (sec.title || '') + ' • ' + state.trip.date + (state.closed ? ' • اكتملت الزيارة' : '')
+      ? (sec.title || '') + ' • ' + arDate(state.trip.date) + (state.closed ? ' • اكتملت الزيارة' : '')
       : 'لوحة المشرف — ' + (sec.title || '');
-    document.getElementById('trip-name').textContent = state.trip ? (state.trip.title || 'تصاريح الرحلة') : 'تصاريح الرحلة';
+    document.getElementById('trip-name').textContent = state.trip ? arNum(state.trip.title || 'تصاريح الرحلة') : 'تصاريح الرحلة';
 
     var stats = document.getElementById('stats');
     stats.textContent = '';
@@ -1533,7 +1533,7 @@
   loadIndex().then(function () {
     var el = document.getElementById('trip-name');
     if (el && state.tripTitle) el.textContent = state.tripTitle;
-    if (state.tripTitle) document.title = 'تصاريح ' + state.tripTitle;
+    if (state.tripTitle) document.title = 'تصاريح ' + arNum(state.tripTitle);
   }).catch(function (e) {
     var el = document.getElementById('trip-name');
     var why = String(e && e.message || e);
