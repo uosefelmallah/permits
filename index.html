@@ -3,234 +3,498 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex, nofollow, noarchive">
-<meta name="theme-color" content="#08251c">
-<title>تصاريح المعتمرين</title>
-<link rel="stylesheet" href="style.css?v=317dc4bf">
-<link rel="stylesheet" href="hero.css?v=0dcae275">
+<title>تصاريح زيارة الروضة الشريفة</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap">
 <style>
-  /* ---------- role choice: the card as it has always looked ---------- */
-  #role-card h1{font-size:clamp(26px,7.2vw,33px); line-height:1.3; letter-spacing:-.01em; font-weight:700}
-  #role-card .mark{font-weight:700; font-size:15px; letter-spacing:.1em; text-transform:uppercase}
-  .role-sub{margin:6px 0 16px; font-size:15px; line-height:1.6; color:#4d6b5f; text-align:center}
-  .roles{display:grid; gap:14px; margin-top:22px}
-  .role-btn{
-    position:relative; display:flex; align-items:center; gap:13px;
-    width:100%; padding:20px 18px; border-radius:18px; text-align:start;
-    font-family:inherit; color:var(--ink); font-size:17px;
-    border:1.5px solid var(--line);
-    background:linear-gradient(180deg,#ffffff,#fbf9f3);
-    box-shadow:0 2px 0 rgba(14,28,23,.03), 0 10px 24px rgba(14,28,23,.06);
-    overflow:hidden;
-    transition:border-color .15s, background .15s, transform .12s;
-  }
-  .role-btn::after{
-    content:""; position:absolute; inset-block:0; inset-inline-start:0; width:5px;
-    background:linear-gradient(180deg,var(--gold),#e7cd78);
-  }
-  .role-btn:active{transform:translateY(1px); box-shadow:0 4px 12px rgba(14,28,23,.1)}
-  .role-ico{
-    flex:none; width:50px; height:50px; border-radius:14px; display:grid; place-items:center;
-    background:radial-gradient(120% 120% at 30% 20%, #f6edcf, #efe3bd);
-    color:var(--gold-ink); border:1px solid rgba(109,82,0,.16);
-  }
-  .role-txt{display:flex; flex-direction:column; gap:2px}
-  .role-txt strong{font-size:21px; font-weight:700; letter-spacing:-.01em}
-  .role-btn:focus-visible{outline:none; box-shadow:0 0 0 4px rgba(201,162,39,.28)}
+:root{
+  --ink:#10231C; --muted:#4D6158; --green:#0F4A37; --green-d:#0A2A22; --green-m:#14573F;
+  --gold:#C9A640; --gold-l:#E6C968; --gold-bg:#F1E8C6; --cream:#F6F3EA; --line:#E6DFC9;
+  --ok-bg:#E1F2E8; --ok:#0F4A37; --warn-bg:#FBF3D6; --warn:#5A4410;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:'Tajawal',system-ui,sans-serif;background:var(--cream);color:var(--ink);font-size:16px}
+button,input{font-family:inherit;font-size:inherit}
+button{cursor:pointer}
+.app{max-width:430px;min-height:100vh;margin:0 auto;background:var(--cream);position:relative;overflow:hidden}
+.screen{display:none;min-height:100vh;padding-bottom:32px}
+.screen.active{display:block}
 
-  /* ---------- desktop: the mosque fills the whole page, the card sits on top ---------- */
-  @media (min-width:761px){
-    #gate{
-      display:flex;
-      align-items:center;
-      justify-content:center;
-      padding:22px 18px;
-    }
-    #gate .hero{
-      position:absolute; inset:0;
-      width:auto; height:auto; min-height:0;
-      grid-column:auto; grid-row:auto;
-    }
-    #gate .gate-card{
-      width:100%; max-width:420px;
-      justify-self:auto; align-self:auto;
-      margin:0;
-    }
-  }
+/* الهيدر */
+.hero{position:relative;padding:40px 20px 90px;background:linear-gradient(180deg,var(--green-d),var(--green-m));color:#fff}
+.hero svg.deco{position:absolute;bottom:0;left:0;width:100%;height:110px;opacity:.16;pointer-events:none}
+.hero .sub{font-size:14px;color:#CFE3D9;position:relative}
+.hero h1{margin:2px 0 0;font-size:26px;font-weight:800;position:relative}
+.back{position:relative;width:48px;height:48px;margin-bottom:12px;border-radius:16px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.12);color:#fff;display:flex;align-items:center;justify-content:center;padding:0}
+.card{position:relative;margin:-64px 20px 0;padding:20px;border-radius:24px;background:#fff;box-shadow:0 14px 34px rgba(10,42,34,.18);border-top:4px solid var(--gold)}
+.stack{display:flex;flex-direction:column;gap:14px}
+.label{font-size:15px;color:var(--muted)}
+
+/* بطاقات الاختيار */
+.choice{width:100%;min-height:96px;padding:0 16px;display:flex;align-items:center;gap:14px;text-align:right;border:1px solid var(--line);border-radius:18px;background:#FCFBF6;color:var(--ink)}
+.choice:hover,.choice:focus-visible{border-color:var(--gold);outline:none}
+.ico{flex:none;width:56px;height:56px;border-radius:16px;background:var(--gold-bg);color:#7A5C0E;display:flex;align-items:center;justify-content:center}
+.choice .t{display:block;font-size:19px;font-weight:800}
+.choice .s{display:block;font-size:14px;color:var(--muted);margin-top:2px}
+.choice .grow{flex:1}
+
+/* الأزرار والحقول */
+.btn{height:56px;border:0;border-radius:16px;background:var(--green);color:#fff;font-size:18px;font-weight:800;width:100%}
+.btn.gold{background:linear-gradient(135deg,var(--gold-l),var(--gold));color:var(--ink)}
+.input{width:100%;height:56px;padding:0 16px;border:1.5px solid #CFC7AB;border-radius:14px;background:#FCFBF6;color:var(--ink);font-size:18px}
+.input:focus{outline:2px solid var(--gold);border-color:var(--gold)}
+.field label{display:block;font-weight:700;margin-bottom:8px}
+.err{color:#9B2C1F;font-size:14px;font-weight:700;min-height:20px}
+.chip{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:999px;background:var(--gold-bg);color:var(--warn);font-size:14px;font-weight:700;align-self:flex-start}
+.badge{padding:3px 12px;border-radius:999px;font-size:13px;font-weight:700;white-space:nowrap}
+.badge.ok{background:var(--ok-bg);color:var(--ok)}
+.badge.warn{background:var(--warn-bg);color:var(--warn)}
+
+/* المعتمر */
+.row{display:flex;align-items:center;justify-content:space-between}
+.big-date{margin-top:12px;font-size:24px;font-weight:800}
+.perm{margin-top:12px;padding-top:12px;border-top:1px dashed #D9D2BE;font-size:14px;color:var(--muted)}
+.perm b{color:var(--ink);letter-spacing:.5px}
+.qr{display:none;margin-top:14px;text-align:center}
+.qr.show{display:block}
+.qr .box{width:200px;height:200px;margin:0 auto;border:2px dashed var(--gold);border-radius:16px;display:flex;align-items:center;justify-content:center;color:var(--muted);padding:12px}
+.info{margin:16px 20px 0;display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:18px;background:#fff;border:1px solid var(--line)}
+.info .ico{width:48px;height:48px;border-radius:14px}
+.info b{display:block;font-size:16px;font-weight:800}
+.info span.s{font-size:14px;color:var(--muted)}
+.note{margin:12px 20px 0;display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:16px;background:var(--warn-bg);color:var(--warn);font-size:14px;line-height:1.5}
+
+/* قائمة التصاريح */
+.search{position:relative;margin:-30px 20px 0}
+.search input{width:100%;height:52px;padding:0 16px;border:0;border-radius:16px;background:#fff;box-shadow:0 10px 26px rgba(10,42,34,.18);color:var(--ink)}
+.search input:focus{outline:2px solid var(--gold)}
+.list{margin:16px 20px 0;display:flex;flex-direction:column;gap:10px}
+.meta{display:flex;justify-content:space-between;font-size:14px;color:var(--muted)}
+.item{min-height:72px;padding:10px 14px;border-radius:16px;background:#fff;border:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:10px}
+.item .n{font-size:16px;font-weight:800}
+.item .d{font-size:13px;color:var(--muted);margin-top:2px}
+.empty{text-align:center;color:var(--muted);padding:24px 0}
 </style>
 </head>
 <body>
+<div class="app">
 
-<section id="gate" class="gate">
-  <!-- ============ hero: the mosque at night ============ -->
+<!-- 0) البداية -->
+<section class="screen active" id="s-home">
   <div class="hero">
-    <div class="hero-fade" aria-hidden="true">
-      <div class="hero-photo"></div>
-      <div class="hero-night"></div>
-    </div>
-    <div class="hero-veil" aria-hidden="true"></div>
-    <div class="hero-glow" aria-hidden="true"></div>
-    <div class="hero-birds" aria-hidden="true">
-      <span class="bird b1"><svg viewBox="0 0 26 12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M1.6 9.2C5.4 3 9.4 2.4 13 6.6c3.6-4.2 7.6-3.6 11.4 2.6"/></svg></span>
-      <span class="bird b2"><svg viewBox="0 0 26 12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M1.6 9.2C5.4 3 9.4 2.4 13 6.6c3.6-4.2 7.6-3.6 11.4 2.6"/></svg></span>
-      <span class="bird b3"><svg viewBox="0 0 26 12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M1.6 9.2C5.4 3 9.4 2.4 13 6.6c3.6-4.2 7.6-3.6 11.4 2.6"/></svg></span>
-      <span class="bird b4"><svg viewBox="0 0 26 12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M1.6 9.2C5.4 3 9.4 2.4 13 6.6c3.6-4.2 7.6-3.6 11.4 2.6"/></svg></span>
-      <span class="bird b5"><svg viewBox="0 0 26 12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M1.6 9.2C5.4 3 9.4 2.4 13 6.6c3.6-4.2 7.6-3.6 11.4 2.6"/></svg></span>
-    </div>
-  </div>
-  <div class="gate-glow" aria-hidden="true"></div>
-  <div class="gate-card" id="role-card">
-    <div class="mark" aria-hidden="true"><span>Athar-Rawda</span></div>
+    <svg class="deco" aria-hidden="true" viewBox="0 0 390 120" preserveAspectRatio="xMidYMax slice"><path d="M20 120V70h14v50zM27 52l7 18H20zM120 120V90q35-60 70 0v30zM300 120V40h16v80zM308 18l8 22h-16z" fill="#E6C968"/></svg>
+    <div class="sub">ATHAR-RAWDA</div>
     <h1>تصاريح زيارة الروضة الشريفة</h1>
-    <p class="role-sub">زيارتك تبدأ من هنا</p>
-    <div class="roles">
-      <button id="role-pilgrim" class="role-btn" type="button">
-        <span class="role-ico" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.4"/><path d="M5 20c0-3.6 3.1-5.6 7-5.6s7 2 7 5.6"/></svg>
-        </span>
-        <span class="role-txt"><strong>معتمر</strong></span>
-      </button>
-      <button id="role-supervisor" class="role-btn" type="button">
-        <span class="role-ico" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9.5h8M8 13h8M8 16.5h4"/></svg>
-        </span>
-        <span class="role-txt"><strong>مشرف</strong></span>
-      </button>
-    </div>
-    <div class="roles" id="trip-choice" hidden></div>
   </div>
-  <div class="gate-card" id="gate-card" hidden>
-    <div class="mark" aria-hidden="true"><span>Athar-Rawda</span></div>
-    <h1>تصاريح المعتمرين</h1>
-    <p class="lead">اكتب باسورد الرحلة اللي جالك من المنظم، وهتلاقي تصريحك بالاسم.</p>
-    <form id="gate-form" autocomplete="off">
-      <label for="pw">باسورد الرحلة</label>
-      <input id="pw" type="password" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" required>
-      <button id="go" class="primary" type="submit">
-        <span class="btn-label">دخول</span>
-        <span class="spinner" aria-hidden="true"></span>
-      </button>
-    </form>
-    <p id="msg" class="msg" role="status" aria-live="polite"></p>
-    <p class="fine">الباسورد بيختلف من رحلة لرحلة. لو مش شغال، اطلبه من اللي باعتلك اللينك.</p>
+  <div class="card stack">
+    <div class="label">زيارتك تبدأ من هنا</div>
+    <button class="choice" data-go="s-pilgrim">
+      <span class="ico"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.5-7 8-7s8 2.5 8 7"/></svg></span>
+      <span class="grow"><span class="t">معتمر</span><span class="s">اعرض تصريحك وحالته</span></span>
+    </button>
+    <button class="choice" data-go="s-pass">
+      <span class="ico"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-4 3-6 6.5-6s6.5 2 6.5 6M16 5a3.5 3.5 0 010 7M18 14c2.5.7 3.5 2.7 3.5 6"/></svg></span>
+      <span class="grow"><span class="t">مشرف</span><span class="s">تصاريح رحلتك</span></span>
+    </button>
   </div>
 </section>
 
-<main id="app" hidden>
-  <div class="appbar">
-    <div class="appbar-in">
-      <div class="appbar-top">
-        <div class="appbar-text">
-          <p class="eyebrow">تصاريح المعتمرين</p>
-          <h1 id="trip-name"></h1>
-          <p class="meta">
-            <span id="trip-count" class="chip"></span>
-            <span id="trip-meta"></span>
-          </p>
-        </div>
-        <button id="lock" class="ghost" type="button">خروج</button>
-      </div>
-      <div class="search">
-        <input id="q" type="search" placeholder="اكتب اسمك للبحث" autocomplete="off" aria-label="ابحث باسمك">
-        <span id="count" class="count" aria-live="polite"></span>
+<!-- 1) المعتمر -->
+<section class="screen" id="s-pilgrim">
+  <div class="hero">
+    <svg class="deco" aria-hidden="true" viewBox="0 0 390 120" preserveAspectRatio="xMidYMax slice"><path d="M20 120V70h14v50zM27 52l7 18H20zM120 120V90q35-60 70 0v30zM300 120V40h16v80zM308 18l8 22h-16z" fill="#E6C968"/></svg>
+    <button class="back" data-go="s-home" aria-label="رجوع"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
+    <div class="sub">السلام عليكم</div>
+    <h1 id="p-name">تصريحك</h1>
+  </div>
+  <form class="card stack" id="pilgrim-form" autocomplete="off">
+    <div class="field"><label for="pil-name">الاسم زي ما هو في الباسبور</label><input class="input" id="pil-name" type="text" autocomplete="off" spellcheck="false" placeholder="مثال: منال فايز عبد المجيد"></div>
+    <div class="field">
+      <label>تاريخ الميلاد</label>
+      <div style="display:flex;gap:8px">
+        <select class="input" id="dob-day" aria-label="يوم"></select>
+        <select class="input" id="dob-month" aria-label="شهر"></select>
+        <select class="input" id="dob-year" aria-label="سنة"></select>
       </div>
     </div>
+    <div class="err" id="pil-err" role="alert"></div>
+    <button class="btn" type="submit">افتح تصريحي</button>
+  </form>
+  <div class="card" id="pil-card" hidden>
+    <div class="row"><span class="label">تصريحي</span><span class="badge ok" id="p-status">—</span></div>
+    <div class="big-date" id="p-date"></div>
+    <div class="label" id="p-time"></div>
+    <div class="row perm"><span>رقم التصريح</span><b dir="ltr" id="p-no">—</b></div>
+    <button class="btn" style="margin-top:14px" id="qr-btn">عرض رمز QR</button>
+    <div class="qr" id="qr"></div>
   </div>
+  <div class="note" id="pilgrim-note">يُرجى الوصول قبل موعدك بـ ٣٠ دقيقة وإبراز رمز QR عند البوابة.</div>
+</section>
 
-  <div class="wrap">
-    <p id="demo-banner" class="demo" hidden>نسخة تجريبية: البيانات وهمية للاختبار فقط، مش تصاريح حقيقية.</p>
-
-    <aside class="notice" id="notice">
-      <h2>قبل ما تمشي</h2>
-      <ul>
-        <li>لو باركودك لسه مظهرش يبقى ميعاد زيارتك ٨ وتلت، فاستنى تلت ساعه واعمل ريفريش هتلاقي الباركود ظهر</li>
-        <li>ميعاد زيارتك مكتوب على كارتك.</li>
-        <li>الباركود بيظهر قبل ميعادك بساعتين تقريباً.</li>
-        <li>اعمل تحديث للصفحة عشان تشوفه.</li>
-      </ul>
-    </aside>
-
-    <a class="jump" id="under1-link" href="under-1.html">
-      <span class="jump-badge" aria-hidden="true">٠</span>
-      <span class="jump-text">تصاريح المعتمرين الأقل من سنه</span>
-      <span class="jump-count" id="under1-count" hidden></span>
-      <span class="jump-arrow" aria-hidden="true">‹</span>
-    </a>
-
-    <div id="cards" class="cards"></div>
-    <p id="empty" class="empty" hidden>مفيش اسم مطابق. جرّب تكتب جزء من الاسم بس.</p>
-
+<!-- 2) المشرف: اختيار الرحلة -->
+<section class="screen" id="s-trips">
+  <div class="hero">
+    <svg class="deco" aria-hidden="true" viewBox="0 0 390 120" preserveAspectRatio="xMidYMax slice"><path d="M20 120V70h14v50zM27 52l7 18H20zM120 120V90q35-60 70 0v30zM300 120V40h16v80zM308 18l8 22h-16z" fill="#E6C968"/></svg>
+    <button class="back" data-go="s-home" aria-label="رجوع"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
+    <div class="sub">لوحة المشرف</div>
+    <h1>اختر رحلتك</h1>
   </div>
-</main>
+  <div class="card stack" id="trip-list"><div class="label">الرحلات المتاحة</div></div>
+</section>
+
+<!-- 3) المشرف: كلمة المرور -->
+<section class="screen" id="s-pass">
+  <div class="hero">
+    <svg class="deco" aria-hidden="true" viewBox="0 0 390 120" preserveAspectRatio="xMidYMax slice"><path d="M20 120V70h14v50zM27 52l7 18H20zM120 120V90q35-60 70 0v30zM300 120V40h16v80zM308 18l8 22h-16z" fill="#E6C968"/></svg>
+    <button class="back" data-go="s-home" aria-label="رجوع"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
+    <div class="sub">تسجيل دخول المشرف</div>
+    <h1>كلمة المرور</h1>
+  </div>
+  <form class="card stack" id="pass-form" autocomplete="off">
+    <div class="field"><label for="pw">أدخل كلمة المرور الخاصة بك</label><input class="input" id="pw" type="password" placeholder="••••••••" autocomplete="current-password"></div>
+    <div class="err" id="pass-err" role="alert"></div>
+    <button class="btn" type="submit">دخول</button>
+  </form>
+</section>
+
+<!-- 4) المشرف: نساء / رجال -->
+<section class="screen" id="s-gender">
+  <div class="hero">
+    <svg class="deco" aria-hidden="true" viewBox="0 0 390 120" preserveAspectRatio="xMidYMax slice"><path d="M20 120V70h14v50zM27 52l7 18H20zM120 120V90q35-60 70 0v30zM300 120V40h16v80zM308 18l8 22h-16z" fill="#E6C968"/></svg>
+    <button class="back" data-go="s-pass" aria-label="رجوع"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
+    <div class="sub" id="gender-trip"></div>
+    <h1>اختر القسم</h1>
+  </div>
+  <div class="card stack">
+    <div class="label">عرض تصاريح</div>
+    <button class="choice" data-gender="women">
+      <span class="ico"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="7" r="3.5"/><path d="M12 11v10M8 16h8"/></svg></span>
+      <span class="grow"><span class="t">نساء</span><span class="s">تصاريح قسم النساء</span></span>
+    </button>
+    <button class="choice" data-gender="men">
+      <span class="ico"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7" r="3.5"/><path d="M12 11v5M9 21l3-5 3 5"/></svg></span>
+      <span class="grow"><span class="t">رجال</span><span class="s">تصاريح قسم الرجال</span></span>
+    </button>
+  </div>
+</section>
+
+<!-- 5) المشرف: تصاريح الرحلة -->
+<section class="screen" id="s-permits">
+  <div class="hero" style="padding-bottom:60px">
+    <svg class="deco" aria-hidden="true" viewBox="0 0 390 120" preserveAspectRatio="xMidYMax slice"><path d="M20 120V70h14v50zM27 52l7 18H20zM120 120V90q35-60 70 0v30zM300 120V40h16v80zM308 18l8 22h-16z" fill="#E6C968"/></svg>
+    <button class="back" data-go="s-gender" aria-label="رجوع"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
+    <div class="sub" id="permits-sub"></div>
+    <h1>تصاريح الرحلة</h1>
+  </div>
+  <div class="search"><label for="q" style="position:absolute;width:1px;height:1px;overflow:hidden">بحث</label><input id="q" type="search" placeholder="ابحث بالاسم أو رقم التصريح"></div>
+  <div class="list"><div class="meta"><span id="count"></span></div><div id="permit-list" class="list" style="margin:0"></div></div>
+</section>
+
+</div>
 
 <script>
-  /* A build from before today left an offline cache behind. Drop it so this
-     page is the one people actually see. */
-  (function () {
-    if (!('serviceWorker' in navigator)) return;
-    navigator.serviceWorker.getRegistrations().then(function (rs) {
-      if (!rs.length) return;
-      rs.forEach(function (r) { r.unregister(); });
-      if (window.caches) caches.keys().then(function (ks) { ks.forEach(function (k) { caches.delete(k); }); });
-      if (!sessionStorage.getItem('sw-off')) {
-        sessionStorage.setItem('sw-off', '1');
-        location.reload();
+/* ==== the real data layer: Firestore + the same seals trip.js uses ==== */
+(function () {
+  'use strict';
+  var FB = { apiKey: 'AIzaSyA5M88cwSVYFfDF-cLzYEhE1CR5PTcK0IM', projectId: 'meeza-d5fe0' };
+  var FS = 'https://firestore.googleapis.com/v1/projects/' + FB.projectId + '/databases/(default)/documents/';
+  var IT = 310000, VENUE = 'Asia/Riyadh';
+  var enc = new TextEncoder(), dec = new TextDecoder();
+  function b64ToBytes(s) { var b = atob(s), o = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) o[i] = b.charCodeAt(i); return o; }
+  function bytesToB64(u) { var o = ''; for (var i = 0; i < u.length; i++) o += String.fromCharCode(u[i]); return o; }
+  function arNum(n) { return String(n == null ? '' : n).replace(/[0-9]/g, function (d) { return '\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669'[+d]; }); }
+  function fmtDate(iso) { try { return new Intl.DateTimeFormat('ar-EG-u-nu-arab', { timeZone: VENUE, day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(iso)); } catch (e) { return ''; } }
+  function fmtWhen(iso) { try { return new Intl.DateTimeFormat('ar-EG-u-nu-arab', { timeZone: VENUE, weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' }).format(new Date(iso)); } catch (e) { return ''; } }
+  var AR_MONTHS = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+  function arDate(s) {
+    s = String(s == null ? '' : s).trim();
+    var m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(s);
+    if (m) return arNum(+m[3]) + ' ' + AR_MONTHS[+m[2] - 1] + ' ' + arNum(+m[1]);
+    return arNum(s);
+  }
+  function fmtClock(iso) { try { return new Intl.DateTimeFormat('ar-EG-u-nu-arab', { timeZone: VENUE, hour: 'numeric', minute: '2-digit' }).format(new Date(iso)); } catch (e) { return ''; } }
+  function fmtTime(hhmm) { if (!hhmm) return ''; var p = String(hhmm).split(':'); var h = +p[0]; if (isNaN(h)) return hhmm; var m = p[1] || '00'; var suf = h < 12 ? 'ص' : 'م'; var h12 = h % 12; if (!h12) h12 = 12; return arNum(h12) + ':' + arNum(m) + ' ' + suf; }
+  function fsDoc(path) {
+    return fetch(FS + path + '?key=' + encodeURIComponent(FB.apiKey), { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) { var f = d && d.fields; if (!f || !f.json || typeof f.json.stringValue !== 'string') return null; try { return JSON.parse(f.json.stringValue); } catch (e) { return null; } })
+      .catch(function () { return null; });
+  }
+  function staticJson(p) { return fetch(p, { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('unavailable'); return r.json(); }); }
+  async function decryptWith(pw, entry) {
+    var base = await crypto.subtle.importKey('raw', enc.encode(pw), 'PBKDF2', false, ['deriveKey']);
+    var key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: b64ToBytes(entry.salt), iterations: entry.iterations || IT, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+    var plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64ToBytes(entry.iv), tagLength: 128 }, key, b64ToBytes(entry.ct));
+    return JSON.parse(dec.decode(plain));
+  }
+  async function deriveKeyBytes(pw, salt, iterations) {
+    var base = await crypto.subtle.importKey('raw', enc.encode(pw), 'PBKDF2', false, ['deriveBits']);
+    var bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: b64ToBytes(salt), iterations: iterations || IT, hash: 'SHA-256' }, base, 256);
+    return bytesToB64(new Uint8Array(bits));
+  }
+  async function decryptRaw(keyB64, entry) {
+    var key = await crypto.subtle.importKey('raw', b64ToBytes(keyB64), { name: 'AES-GCM' }, false, ['decrypt']);
+    var plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64ToBytes(entry.iv), tagLength: 128 }, key, b64ToBytes(entry.ct));
+    return JSON.parse(dec.decode(plain));
+  }
+  function arNorm(s) {
+    return String(s == null ? '' : s).toLowerCase().replace(/[\u064B-\u0652\u0670\u0640\u06D6-\u06ED]/g, '')
+      .replace(/[\u0623\u0625\u0622\u0671]/g, '\u0627').replace(/\u0649/g, '\u064A').replace(/\u06CC/g, '\u064A').replace(/\u06A9/g, '\u0643')
+      .replace(/\u0629/g, '\u0647').replace(/\u0624/g, '\u0648').replace(/\u0626/g, '\u064A')
+      .replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim();
+  }
+  function nk(s) { return arNorm(s).replace(/\s+/g, ''); }
+  async function sha256hex(s) { var b = await crypto.subtle.digest('SHA-256', enc.encode(s)); return Array.from(new Uint8Array(b)).map(function (x) { return x.toString(16).padStart(2, '0'); }).join(''); }
+  function $(s) { return document.querySelector(s); }
+  function show(id) { document.querySelectorAll('.screen').forEach(function (el) { el.classList.toggle('active', el.id === id); }); window.scrollTo(0, 0); }
+  var S = { trips: null, trip: null, tripKey: null, dataKey: null, section: null, person: null, tripId: '', tripTitle: '', tripDate: '', tripSections: [] };
+
+  /* ==== supervisor: password opens the real trip table ==== */
+  async function openTable(pw) {
+    var entry = await fsDoc('meta/admin') || await staticJson('data/admin.json');
+    if (!entry) throw new Error('admin-unavailable');
+    var variants = Array.isArray(entry.variants) ? entry.variants : [entry];
+    for (var i = 0; i < variants.length; i++) {
+      var data = null;
+      try { data = await decryptWith(pw, variants[i]); } catch (e) { continue; }
+      var table = null;
+      if (data && Array.isArray(data.trips)) table = data.trips;
+      else if (data && data.key) {
+        var sealed = await fsDoc('meta/adminData');
+        if (sealed) { var p = await decryptRaw(data.key, sealed); table = (p && Array.isArray(p.trips)) ? p.trips : null; }
+        if (table) S.dataKey = data.key;
       }
-    }).catch(function () {});
-  })();
-</script>
-<script>
-  /* Who are you: pilgrim goes to the trip password, supervisor to the dashboard. */
-  (function () {
-    var role = document.getElementById('role-card');
-    var card = document.getElementById('gate-card');
-    var pw = document.getElementById('pw');
-    function showRole() { if (role) role.hidden = false; if (card) card.hidden = true; }
-    /* The pilgrim never needs a password. He goes to the same lookup the 61
-       pilgrims already hold: the open trip, its own key, name then birth date,
-       then his own card. With more than one trip open, the trips come first. */
-    var OPEN_TRIPS = [
-      { title: 'رحلة 20-12 اعمار المنار',
-        href: 'trip.html#t=t-20-12&k=wSPdp5p0BVqYGdHSvDQiTQ1mtv0Srjr1sT9pHgZnbjA' }
-    ];
-    function showTripList(list) {
-      var box = document.getElementById('trip-choice');
-      if (!box) return;
-      box.textContent = '';
-      list.forEach(function (t) {
-        var b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'role-btn';
-        var ico = document.createElement('span');
-        ico.className = 'role-ico';
-        ico.setAttribute('aria-hidden', 'true');
-        ico.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9.5h8M8 13h8M8 16.5h4"/></svg>';
-        b.appendChild(ico);
-        var text = document.createElement('span');
-        text.className = 'role-txt';
-        var nm = document.createElement('strong');
-        nm.textContent = t.title;
-        text.appendChild(nm);
-        b.appendChild(text);
-        b.addEventListener('click', function () { location.href = t.href; });
-        box.appendChild(b);
-      });
-      box.hidden = false;
+      if (table) return table;
     }
-    var pil = document.getElementById('role-pilgrim');
-    if (pil) pil.addEventListener('click', function () {
-      if (OPEN_TRIPS.length === 1) { location.href = OPEN_TRIPS[0].href; return; }
-      showTripList(OPEN_TRIPS);
+    return null;
+  }
+  function tripOrder(t) { var m = /^t-(\d{1,2})-(\d{1,2})/.exec(String(t && t.id || '')); return m ? (+m[2]) * 100 + (+m[1]) : 0; }
+  async function openTrip(trip) {
+    var head = await fsDoc('trips/' + trip.file);
+    var entry = head;
+    if (!head) entry = await staticJson('data/trips/' + trip.file + '.json');
+    else if (head.chunks) {
+      var parts = [];
+      for (var i = 0; i < head.chunks; i++) { var piece = await fsDoc('trips/' + trip.file + '/parts/' + i); if (typeof piece !== 'string') throw new Error('part-missing'); parts.push(piece); }
+      entry = { iv: head.iv, ct: parts.join('') };
+    }
+    return await decryptRaw(trip.key, entry);
+  }
+  function renderTrips() {
+    var box = $('#trip-list'); box.innerHTML = '<div class="label">الرحلات المتاحة</div>';
+    (S.trips || []).slice().sort(function (a, b) { return tripOrder(b) - tripOrder(a); }).forEach(function (t) {
+      var b = document.createElement('button'); b.className = 'choice';
+      b.innerHTML = '<span class="ico"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6a2 2 0 012-2h12a2 2 0 012 2v10H4zM4 11h16M7 20v-2M17 20v-2"/></svg></span><span class="grow"><span class="t"></span><span class="s"></span></span>';
+      b.querySelector('.t').textContent = arNum(t.title || 'رحلة');
+      var s = b.querySelector('.s');
+      var bits = [arDate(t.date)];
+      if (t.count) bits.push(arNum(t.count) + ' معتمر');
+      if (!t.permits) bits.push('لسه من غير تصاريح');
+      s.textContent = bits.join(' • ');
+      var open = (t.sections || []).filter(function (x) { return x && x.visitAt && !x.closed; });
+      if (open.length) {
+        var w = document.createElement('span'); w.className = 'chip';
+        w.style.marginTop = '6px'; w.textContent = 'الزيارة: ' + fmtWhen(open[0].visitAt);
+        b.querySelector('.grow').appendChild(w);
+      }
+      b.addEventListener('click', async function () {
+        try {
+          var payload = await openTrip(t);
+          S.trip = payload; S.tripTitle = payload.title || ''; S.tripDate = payload.date || '';
+          renderSections();
+          show('s-gender');
+        } catch (e) { alert('تعذّر فتح التصاريح. اتأكد من النت وجرّب تاني.'); }
+      });
+      box.appendChild(b);
     });
-    /* The supervisor is not the dashboard: he types the supervisor password on
-       the trip page and reads the trips and their complete permits. The
-       dashboard keeps its own address (admin.html) and its own login. */
-    var sup = document.getElementById('role-supervisor');
-    if (sup) sup.addEventListener('click', function () { location.href = 'supervisor.html'; });
-    var lockBtn = document.getElementById('lock');
-    if (lockBtn) lockBtn.addEventListener('click', showRole);
+  }
+  function renderSections() {
+    $('#gender-trip').textContent = arNum(S.tripTitle) + (S.tripDate ? ' · ' + arDate(S.tripDate) : '');
+    document.querySelectorAll('[data-gender]').forEach(function (btn) {
+      var sec = (S.trip.sections || []).filter(function (x) { return x.key === btn.dataset.gender; })[0];
+      var s = btn.querySelector('.s');
+      if (!sec) { s.textContent = 'مفيش أسماء في القسم ده'; return; }
+      var all = sec.permits || [];
+      var withP = all.filter(function (p) { return p.hasPermit; }).length;
+      s.textContent = arNum(all.length) + ' اسم · ' + (withP ? arNum(withP) + ' تصريح' : 'لسه من غير تصاريح') + (sec.closed ? ' · اكتملت الزيارة' : '');
+      btn.onclick = function () { S.section = sec; $('#permits-sub').textContent = arNum(S.tripTitle) + ' · ' + (sec.title || btn.dataset.gender); $('#q').value = ''; renderPermits(); show('s-permits'); };
+    });
+  }
+  function statusOf(p, sec) {
+    if (p.noBooking) return { cls: 'warn', text: 'ليس لديهم تصريح' };
+    if (p.hasPermit) return { cls: 'ok', text: 'مؤكد' };
+    if (p.pending) return { cls: 'warn', text: 'قيد المراجعة' };
+    return { cls: 'warn', text: sec && sec.closed ? 'بدون تصريح' : 'لسه من غير تصريح' };
+  }
+  function renderPermits() {
+    var sec = S.section, all = (sec && sec.permits) || [], q = arNorm($('#q').value);
+    var rows = all.filter(function (p) { return !q || arNorm(p.name).indexOf(q) >= 0 || String(p.permit_no || '').indexOf(q) >= 0; });
+    $('#count').textContent = arNum(rows.length) + ' من ' + arNum(all.length) + ' اسم';
+    var list = $('#permit-list'); list.innerHTML = '';
+    if (!rows.length) { var e = document.createElement('div'); e.className = 'empty'; e.textContent = 'لا توجد نتائج'; list.appendChild(e); return; }
+    rows.forEach(function (p) {
+      var it = document.createElement('div'); it.className = 'item';
+      var l = document.createElement('div');
+      var n = document.createElement('div'); n.className = 'n'; n.textContent = arNum(p.n) + '. ' + (p.name || '');
+      var d = document.createElement('div'); d.className = 'd';
+      var bits = [];
+      if (p.permit_no) bits.push('تصريح ' + p.permit_no);
+      if (p.slot) bits.push(fmtTime(p.slot));
+      d.textContent = bits.length ? bits.join(' · ') : '';
+      l.append(n, d);
+      var st = statusOf(p, sec), bd = document.createElement('span');
+      bd.className = 'badge ' + st.cls; bd.textContent = st.text;
+      it.append(l, bd); list.appendChild(it);
+    });
+  }
+
+  /* ==== pilgrim: the link says the trip, the name + birth date open the card ==== */
+  function linkParams() {
+    var h = (location.hash || '').replace(/^#/, ''), out = {};
+    h.split('&').forEach(function (kv) { var i = kv.indexOf('='); if (i > 0) out[kv.slice(0, i)] = decodeURIComponent(kv.slice(i + 1)); });
+    return out;
+  }
+  function b64uToBytes(s) { s = String(s || '').replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return b64ToBytes(s); }
+  async function loadLink() {
+    var p = linkParams();
+    if (!p.t || !p.k) throw new Error('link-missing');
+    var raw = null;
+    for (var a = 0; a < 2 && !raw; a++) {
+      try { raw = await staticJson('data/links/' + p.t + '.json'); } catch (e) { if (a) throw e; await new Promise(function (r) { setTimeout(r, 800); }); }
+    }
+    var key = await crypto.subtle.importKey('raw', b64uToBytes(p.k), { name: 'AES-GCM' }, false, ['decrypt']);
+    var plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64ToBytes(raw.iv), tagLength: 128 }, key, b64ToBytes(raw.ct));
+    return JSON.parse(dec.decode(plain));
+  }
+  async function unlockPerson(person, secret) {
+    var id = person.id || ('p-' + (await sha256hex((person.trip || S.tripId || '') + '|' + person.section + '|' + person.n + '|' + nk(person.name))).slice(0, 12));
+    var card = await fsDoc('cards/' + id);
+    if (!card) card = await staticJson('data/cards/' + id + '.json').catch(function () { return null; });
+    if (!card) return { missing: true };
+    var variants = Array.isArray(card.variants) ? card.variants : [card];
+    for (var i = 0; i < variants.length; i++) {
+      try {
+        var base = await crypto.subtle.importKey('raw', enc.encode(arNorm(person.name) + '|' + secret), 'PBKDF2', false, ['deriveKey']);
+        var key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: b64ToBytes(variants[i].salt), iterations: variants[i].iterations || IT, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+        var plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64ToBytes(variants[i].iv), tagLength: 128 }, key, b64ToBytes(variants[i].ct));
+        return { card: JSON.parse(dec.decode(plain)) };
+      } catch (e) { /* next variant */ }
+    }
+    return { error: 'wrong' };
+  }
+  function fillDob() {
+    var d = $('#dob-day'), m = $('#dob-month'), y = $('#dob-year');
+    if (!d || d.options.length) return;
+    for (var i = 1; i <= 31; i++) d.add(new Option(arNum(i), String(i)));
+    ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'].forEach(function (nm, i) { m.add(new Option(nm, String(i + 1))); });
+    var now = new Date().getFullYear();
+    for (var yr = now; yr >= 1930; yr--) y.add(new Option(arNum(yr), String(yr)));
+  }
+  function renderPilgrimCard(card) {
+    var has = card.hasPermit !== false && !card.pendingPermit;
+    $('#p-name').textContent = card.name || 'تصريحك';
+    var st = $('#p-status');
+    if (card.noBooking) { st.className = 'badge warn'; st.textContent = 'ليس لديهم تصريح'; }
+    else if (card.pendingPermit) { st.className = 'badge warn'; st.textContent = 'قيد المراجعة'; }
+    else if (has) { st.className = 'badge ok'; st.textContent = 'مؤكد'; }
+    else { st.className = 'badge warn'; st.textContent = card.closed ? 'انتهت الزيارة' : 'لسه من غير تصريح'; }
+    var when = card.visitAt || ownVisit();
+    $('#p-date').textContent = when ? fmtDate(when) : (card.tripDate ? arNum(card.tripDate) : '');
+    $('#p-time').textContent = has && card.slot ? fmtTime(card.slot) : (when ? fmtClock(when) : '');
+    $('#p-no').textContent = has && card.permit_no ? card.permit_no : '—';
+    var img = card.barcode && (card.barcode.img || card.barcode.image);
+    var qr = $('#qr');
+    qr.innerHTML = img ? '' : '<div class="box">' + (has ? 'الباركود مش متاح' : 'التصريح لسه مجاش') + '</div>';
+    if (img) { var im = document.createElement('img'); im.src = img; im.alt = 'تصريح'; im.style.width = '100%'; im.style.borderRadius = '12px'; qr.appendChild(im); }
+    $('#qr-btn').hidden = !img;
+    $('#pilgrim-form').hidden = true;
+    $('#pil-card').hidden = false;
+  }
+  function renderWaitingCard(person) {
+    $('#p-name').textContent = person.name || 'تصريحك';
+    var st = $('#p-status'); st.className = 'badge warn'; st.textContent = 'لسه من غير تصريح';
+    var when = ownVisit();
+    $('#p-date').textContent = when ? fmtDate(when) : '';
+    $('#p-time').textContent = when ? fmtClock(when) : '';
+    $('#p-no').textContent = '—';
+    var qr = $('#qr'); qr.innerHTML = '<div class="box">التصريح لسه مجاش</div>'; qr.classList.remove('show');
+    $('#qr-btn').hidden = true;
+    $('#pilgrim-form').hidden = true;
+    $('#pil-card').hidden = false;
+  }
+  function ownVisit() {
+    var p = S.person; if (!p) return '';
+    var hit = (S.tripSections || []).filter(function (s) { return s.key === p.section; })[0];
+    return hit && hit.visitAt ? hit.visitAt : '';
+  }
+
+  /* ==== wiring ==== */
+  function setErr(id, msg) { var e = $(id); if (e) e.textContent = msg || ''; }
+  document.addEventListener('click', function (e) {
+    var go = e.target.closest('[data-go]');
+    if (go) { show(go.dataset.go); }
+  });
+  $('#pass-form').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    var pw = $('#pw').value.trim();
+    if (!pw) return;
+    setErr('#pass-err', '');
+    var btn = $('#pass-form button[type=submit]'); btn.disabled = true; btn.textContent = 'بنجهّز الرحلات...';
+    try {
+      var trips = await openTable(pw);
+      if (!trips) { setErr('#pass-err', 'كلمة المرور غير صحيحة، حاول مرة أخرى'); return; }
+      S.trips = trips;
+      $('#pw').value = '';
+      renderTrips(); show('s-trips');
+    } catch (err) {
+      setErr('#pass-err', 'تعذّر فتح التصاريح. اتأكد من النت وجرّب تاني.');
+    } finally { btn.disabled = false; btn.textContent = 'دخول'; }
+  });
+  $('#q').addEventListener('input', renderPermits);
+  $('#qr-btn').addEventListener('click', function () {
+    var q = $('#qr'); q.classList.toggle('show');
+    this.textContent = q.classList.contains('show') ? 'إخفاء رمز QR' : 'عرض رمز QR';
+  });
+  $('#pilgrim-form').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    var name = $('#pil-name').value.trim().replace(/\s+/g, ' ');
+    var d = $('#dob-day').value, m = $('#dob-month').value, y = $('#dob-year').value;
+    setErr('#pil-err', '');
+    if (name.length < 4) { setErr('#pil-err', 'اكتب اسمك كامل زي الباسبور.'); return; }
+    if (!d || !m || !y) { setErr('#pil-err', 'اختار تاريخ الميلاد الأول.'); return; }
+    var dob = y + '-' + (m.length < 2 ? '0' + m : m) + '-' + (d.length < 2 ? '0' + d : d);
+    var matches = (S.people || []).filter(function (p) { return nk(p.name) === nk(name); });
+    if (!matches.length) { setErr('#pil-err', 'الاسم مش موجود. اكتبه كامل زي الباسبور، أو كلّم المشرف.'); return; }
+    var btn = $('#pilgrim-form button[type=submit]'); btn.disabled = true; btn.textContent = 'بنتأكد...';
+    try {
+      for (var i = 0; i < matches.length; i++) {
+        S.person = matches[i];
+        var r = await unlockPerson(matches[i], dob);
+        if (r.card) { renderPilgrimCard(r.card); return; }
+        if (r.missing) { renderWaitingCard(matches[i]); return; }
+      }
+      setErr('#pil-err', 'تاريخ الميلاد مش مطابق.');
+    } catch (err) { setErr('#pil-err', 'حصلت مشكلة. جرّب تاني.'); }
+    finally { btn.disabled = false; btn.textContent = 'افتح تصريحي'; }
+  });
+  (async function boot() {
+    fillDob();
+    try {
+      var data = await loadLink();
+      S.people = (data && Array.isArray(data.people)) ? data.people : [];
+      S.tripSections = (data && data.trip && Array.isArray(data.trip.sections)) ? data.trip.sections : [];
+      S.tripId = (data && data.trip && data.trip.id) ? data.trip.id : '';
+      if (!S.people.length) { setErr('#pil-err', 'مفيش أسماء في الرحلة دي لسه. كلّم المشرف.'); }
+    } catch (e) {
+      var why = String(e && e.message || '');
+      setErr('#pil-err', why === 'link-missing' ? 'افتح اللينك اللي وصلك من المشرف عشان تشوف تصريحك.' : 'تعذّر فتح اللينك، جرّب تحديث الصفحة.');
+      $('#pilgrim-form').hidden = true;
+      $('#p-name').textContent = 'تصريحك';
+    }
   })();
+})();
+
 </script>
-<script src="app.js?v=3f82cfdd"></script>
 </body>
 </html>
