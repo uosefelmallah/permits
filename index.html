@@ -456,7 +456,10 @@ button{cursor:pointer}
       if (!sec) { s.textContent = 'مفيش أسماء في القسم ده'; return; }
       var all = sec.permits || [];
       var withP = all.filter(function (p) { return p.hasPermit; }).length;
-      s.textContent = arNum(all.length) + ' اسم · ' + (withP ? arNum(withP) + ' تصريح' : 'لسه من غير تصاريح') + (sec.closed ? ' · اكتملت الزيارة' : '');
+      /* the row says when that section is due to visit, or that the time is
+         not set yet - the same meaning on every trip */
+      var when = sec.visitAt ? (fmtDate(sec.visitAt) + ' · ' + fmtClock(sec.visitAt)) : 'ميعاد الزيارة لسه مش متحدد';
+      s.textContent = arNum(all.length) + ' اسم · ' + when + (sec.closed ? ' · اكتملت الزيارة' : '');
       btn.onclick = function () { S.section = sec; S.listShown = false; $('#permits-sub').textContent = arNum(S.tripTitle) + ' · ' + (sec.title || btn.dataset.gender); $('#q').value = ''; renderPermits(); show('s-permits'); };
     });
   }
