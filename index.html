@@ -163,6 +163,7 @@ button{cursor:pointer}
     <div class="err" id="pil-err" role="alert"></div>
     <button class="btn" type="submit">افتح تصريحي</button>
   </form>
+  <div class="card" id="pil-link-note" hidden><p class="label"></p></div>
   <div class="card" id="pil-card" hidden>
     <div class="row"><span class="label">تصريحي</span><span class="badge ok" id="p-status">—</span></div>
     <div class="big-date" id="p-date"></div>
@@ -737,10 +738,18 @@ button{cursor:pointer}
       S.tripId = (data && data.trip && data.trip.id) ? data.trip.id : '';
       if (!S.people.length) { setErr('#pil-err', 'مفيش أسماء في الرحلة دي لسه. كلّم المشرف.'); }
     } catch (e) {
+      /* No link, or a dead one: say it on the screen itself, not inside a form
+         that is being hidden - otherwise the screen reads as blank. */
       var why = String(e && e.message || '');
-      setErr('#pil-err', why === 'link-missing' ? 'افتح اللينك اللي وصلك من المشرف عشان تشوف تصريحك.' : 'تعذّر فتح اللينك، جرّب تحديث الصفحة.');
       $('#pilgrim-form').hidden = true;
       $('#p-name').textContent = 'تصريحك';
+      var note = $('#pil-link-note');
+      if (note) {
+        note.hidden = false;
+        note.querySelector('.label').textContent = why === 'link-missing'
+          ? 'افتح اللينك اللي وصلك من المشرف عشان تشوف تصريحك.'
+          : 'تعذّر فتح اللينك، جرّب تحديث الصفحة.';
+      }
     }
   })();
 })();
