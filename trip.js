@@ -1540,13 +1540,14 @@
     if (b) b.click();
   })();
 
-  /* Fill the trip name from the link, and warm the names list. */
+  /* Warm the names list. The trip's name never prints here: anyone from any
+     trip can open this screen, so the page says nothing about which trip the
+     link belongs to until a person's own card opens. Only a broken link says
+     something, and it says it without the trip. */
   loadIndex().then(function () {
-    var el = document.getElementById('trip-name');
-    if (el && state.tripTitle) el.textContent = state.tripTitle;
-    if (state.tripTitle) document.title = 'تصاريح ' + arNum(state.tripTitle);
+    /* nothing to print */
   }).catch(function (e) {
-    var el = document.getElementById('trip-name');
+    var el = document.getElementById('link-note');
     var why = String(e && e.message || e);
     if (el) {
       el.textContent = (why === 'link-incomplete' || why === 'link-missing')
