@@ -148,12 +148,28 @@ body.v2 mark,body.v2 .result mark,body.v2 .person mark{
   color:inherit; padding:0; margin:0; border-radius:0; box-shadow:none;
 }
 
-/* ---------- date picker ---------- */
-body.v2 .date-picker{gap:10px}
+/* ---------- date picker: day, month and year in one row ---------- */
+body.v2 .date-picker{
+  display:grid;
+  grid-template-columns:repeat(3, minmax(0, 1fr));
+  gap:10px;
+  align-items:end;
+}
+body.v2 .date-picker .field{min-width:0; display:flex; flex-direction:column; gap:6px}
+body.v2 .date-picker .field label{margin:0}
 body.v2 .date-picker select{
+  width:100%; min-width:0;
   padding:15px 12px; font-size:17px; font-family:inherit; font-weight:600;
   border:1.5px solid #d9d2c1; border-radius:14px; background-color:#fdfcf9;
   background-position:calc(0% + 14px) calc(50% + 2px), calc(0% + 19px) calc(50% + 2px);
+}
+/* A narrow phone keeps all three readable in the one row. */
+@media (max-width:380px){
+  body.v2 .date-picker{gap:8px}
+  body.v2 .date-picker select{padding:14px 9px; font-size:15px}
+  body.v2 .date-picker select{
+    background-position:calc(0% + 9px) calc(50% + 2px), calc(0% + 14px) calc(50% + 2px);
+  }
 }
 body.v2 .date-picker select:focus{border-color:var(--brand-2); background-color:#fff; box-shadow:0 0 0 4px rgba(18,104,79,.14)}
 
