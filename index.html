@@ -100,6 +100,9 @@ button{cursor:pointer}
 @media (prefers-reduced-motion: reduce){ *{animation:none !important;transition:none !important} }
 .skel{height:96px;border-radius:18px;background:#EFEADB;border:1px solid var(--line);opacity:.5}
 .skel.short{height:18px;margin:8px 0 0;border:0;background:#EFEADB}
+.remember{display:flex;align-items:center;gap:10px;font-size:15px;color:var(--muted);font-weight:700}
+.remember input{width:22px;height:22px;accent-color:var(--green)}
+.linkbtn{background:none;border:0;color:var(--muted);font-size:14px;text-decoration:underline;padding:12px 0 0;width:100%}
 </style>
 </head>
 <body>
@@ -143,6 +146,7 @@ button{cursor:pointer}
         <select class="input" id="dob-year" aria-label="سنة"></select>
       </div>
     </div>
+    <label class="remember" id="remember-row" for="remember"><input id="remember" type="checkbox"> تذكرني على الجهاز ده</label>
     <div class="err" id="pil-err" role="alert"></div>
     <button class="btn" type="submit">افتح تصريحي</button>
   </form>
@@ -153,6 +157,7 @@ button{cursor:pointer}
     <div class="row perm"><span>رقم التصريح</span><b dir="ltr" id="p-no">—</b></div>
     <button class="btn" style="margin-top:14px" id="qr-btn">عرض رمز QR</button>
     <div class="qr" id="qr"></div>
+    <button type="button" class="linkbtn" id="forget" hidden>مش أنا — غيّر الاسم</button>
   </div>
   <div class="note" id="pilgrim-note">يُرجى الوصول قبل موعدك بـ ٣٠ دقيقة وإبراز رمز QR عند البوابة.</div>
 </section>
@@ -434,7 +439,8 @@ button{cursor:pointer}
         var base = await crypto.subtle.importKey('raw', enc.encode(arNorm(person.name) + '|' + secret), 'PBKDF2', false, ['deriveKey']);
         var key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: b64ToBytes(variants[i].salt), iterations: variants[i].iterations || IT, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
         var plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64ToBytes(variants[i].iv), tagLength: 128 }, key, b64ToBytes(variants[i].ct));
-        return { card: JSON.parse(dec.decode(plain)) };
+        var raw = await deriveKeyBytes(arNorm(person.name) + '|' + secret, variants[i].salt, variants[i].iterations);
+        return { card: JSON.parse(dec.decode(plain)), keyB64: raw, variant: i };
       } catch (e) { /* next variant */ }
     }
     return { error: 'wrong' };
@@ -483,6 +489,31 @@ button{cursor:pointer}
     var p = S.person; if (!p) return '';
     var hit = (S.tripSections || []).filter(function (s) { return s.key === p.section; })[0];
     return hit && hit.visitAt ? hit.visitAt : '';
+  }
+
+  /* ==== تذكرني: this device only, and only when the person asked ==== */
+  var REM_KEY = 'meeza.remember.v1';
+  function readRemembered() { try { var raw = localStorage.getItem(REM_KEY); return raw ? JSON.parse(raw) : null; } catch (e) { return null; } }
+  function saveRemembered(rec) { try { localStorage.setItem(REM_KEY, JSON.stringify(rec)); } catch (e) {} }
+  function forgetRemembered() { try { localStorage.removeItem(REM_KEY); } catch (e) {} }
+  function remember(person, k, unlocked) {
+    saveRemembered({ v: 1, trip: S.tripId || '', k: k || '', id: person.id, name: person.name, section: person.section, n: person.n, key: unlocked.keyB64, variant: unlocked.variant });
+  }
+  async function reopenRemembered(rec) {
+    var card = await fsDoc('cards/' + rec.id);
+    if (!card) { try { card = await staticJson('data/cards/' + rec.id + '.json'); } catch (e) { return null; } }
+    var variants = Array.isArray(card.variants) ? card.variants : [card];
+    var v = variants[rec.variant] || variants[0];
+    if (!v) return null;
+    try {
+      var key = await crypto.subtle.importKey('raw', b64ToBytes(rec.key), { name: 'AES-GCM' }, false, ['decrypt']);
+      var plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64ToBytes(v.iv), tagLength: 128 }, key, b64ToBytes(v.ct));
+      return JSON.parse(dec.decode(plain));
+    } catch (e) { return null; }
+  }
+  function setRememberUi(on) {
+    var f = $('#forget'); if (f) f.hidden = !on;
+    var r = $('#remember-row'); if (r) r.hidden = on;
   }
 
   /* ==== one person's full permit, opened from the permits list ==== */
@@ -580,12 +611,28 @@ button{cursor:pointer}
       for (var i = 0; i < matches.length; i++) {
         S.person = matches[i];
         var r = await unlockPerson(matches[i], dob);
-        if (r.card) { renderPilgrimCard(r.card); return; }
+        if (r.card) {
+          if ($('#remember') && $('#remember').checked) { var lp = linkParams(); remember(matches[i], lp.k, r); setRememberUi(true); }
+          else { forgetRemembered(); setRememberUi(false); }
+          renderPilgrimCard(r.card);
+          return;
+        }
         if (r.missing) { renderWaitingCard(matches[i]); return; }
       }
       setErr('#pil-err', 'تاريخ الميلاد مش مطابق.');
     } catch (err) { setErr('#pil-err', 'حصلت مشكلة. جرّب تاني.'); }
     finally { btn.disabled = false; btn.textContent = 'افتح تصريحي'; }
+  });
+  var forgetBtn = $('#forget');
+  if (forgetBtn) forgetBtn.addEventListener('click', function () {
+    forgetRemembered();
+    $('#pil-card').hidden = true;
+    $('#pilgrim-form').hidden = false;
+    $('#p-name').textContent = 'تصريحك';
+    $('#pil-name').value = ''; $('#pil-err').textContent = '';
+    if ($('#remember')) $('#remember').checked = false;
+    setRememberUi(false);
+    show('s-pilgrim');
   });
   (async function boot() {
     fillDob();
@@ -600,6 +647,12 @@ button{cursor:pointer}
       setErr('#pil-err', why === 'link-missing' ? 'افتح اللينك اللي وصلك من المشرف عشان تشوف تصريحك.' : 'تعذّر فتح اللينك، جرّب تحديث الصفحة.');
       $('#pilgrim-form').hidden = true;
       $('#p-name').textContent = 'تصريحك';
+    }
+    var saved = readRemembered();
+    if (saved && saved.key && saved.id) {
+      var card = await reopenRemembered(saved);
+      if (card) { renderPilgrimCard(card); setRememberUi(true); show('s-pilgrim'); }
+      else { forgetRemembered(); }
     }
   })();
 })();
