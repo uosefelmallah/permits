@@ -475,7 +475,7 @@
       var hits = rankHits(people.filter(function (p) { return matches(p.name, q); }), q);
       box.textContent = '';
       if (!hits.length) {
-        setMsg('name-msg', 'مفيش اسم مطابق. اكتب الاسم كامل زي التصريح، أو كلّم المشرف.', true);
+        setMsg('name-msg', 'مفيش اسم مطابق. اكتب الاسم كامل زي الباسبور، أو كلّم المشرف.', true);
         return;
       }
       setMsg('name-msg', hits.length === 1
