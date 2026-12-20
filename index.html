@@ -104,6 +104,10 @@ button{cursor:pointer}
 .remember{display:flex;align-items:center;gap:10px;font-size:15px;color:var(--muted);font-weight:700}
 .remember input{width:22px;height:22px;accent-color:var(--green)}
 .linkbtn{background:none;border:0;color:var(--muted);font-size:14px;text-decoration:underline;padding:12px 0 0;width:100%}
+.count{margin-top:14px;padding:14px;border-radius:16px;background:var(--gold-bg);text-align:center}
+.count .count-label{display:block;font-size:14px;font-weight:700;color:var(--warn)}
+.count .count-val{display:block;margin-top:6px;font-size:30px;font-weight:800;color:var(--green-d);font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.count .count-at{display:block;margin-top:4px;font-size:12.5px;color:var(--muted)}
 </style>
 </head>
 <body>
@@ -156,6 +160,7 @@ button{cursor:pointer}
     <div class="label" id="p-time"></div>
     <div class="row perm"><span>رقم التصريح</span><b dir="ltr" id="p-no">—</b></div>
     <button class="btn" style="margin-top:14px" id="qr-btn">عرض رمز QR</button>
+    <div class="count" id="p-count" hidden></div>
     <div class="qr" id="qr"></div>
   </div>
   <div class="note" id="pilgrim-note">يُرجى الوصول قبل موعدك بـ ٣٠ دقيقة وإبراز رمز QR عند البوابة.</div>
@@ -473,12 +478,19 @@ button{cursor:pointer}
     $('#p-time').textContent = has && card.slot ? fmtTime(card.slot) : (when ? fmtClock(when) : '');
     $('#p-no').textContent = has && card.permit_no ? card.permit_no : '—';
     var img = card.barcode && (card.barcode.img || card.barcode.image);
+    var target = unlockInstant(card);
+    var locked = !!(target && target - Date.now() > 0);
     var qr = $('#qr');
-    qr.innerHTML = img ? '' : '<div class="box">' + (has ? 'الباركود مش متاح' : 'التصريح لسه مجاش') + '</div>';
-    if (img) { var im = document.createElement('img'); im.src = img; im.alt = 'تصريح'; im.style.width = '100%'; im.style.borderRadius = '12px'; qr.appendChild(im); }
-    $('#qr-btn').hidden = !img;
+    qr.innerHTML = '';
+    if (img && !locked) { showBarcode(img); }
+    else {
+      qr.innerHTML = '<div class="box">' + (locked ? 'الباركود هيظهر في ميعاده' : (has ? 'الباركود مش متاح' : 'التصريح لسه مجاش')) + '</div>';
+      qr.classList.remove('show');
+      $('#qr-btn').hidden = true;
+    }
     $('#pilgrim-form').hidden = true;
     $('#pil-card').hidden = false;
+    paintCountdown(card);
   }
   function renderWaitingCard(person) {
     $('#p-name').textContent = person.name || 'تصريحك';
@@ -491,6 +503,81 @@ button{cursor:pointer}
     $('#qr-btn').hidden = true;
     $('#pilgrim-form').hidden = true;
     $('#pil-card').hidden = false;
+    paintCountdown({ visitAt: when });
+  }
+  /* ==== the countdown to the barcode ====
+     The unlock is an absolute instant (visit time minus 90 minutes, Madinah
+     time), stored as ISO with its offset, so a phone anywhere counts to the
+     same moment. Nothing is recomputed from the phone's own clock zone. */
+  var LEAD_MS = 90 * 60 * 1000;
+  var ticker = null;
+  function unlockInstant(card) {
+    if (card && card.barcodeAt) { var t = new Date(card.barcodeAt).getTime(); if (!isNaN(t)) return t; }
+    var visit = (card && card.visitAt) || ownVisit();
+    if (!visit) return null;
+    var v = new Date(visit).getTime();
+    return isNaN(v) ? null : v - LEAD_MS;
+  }
+  function two(n) { return (n < 10 ? '0' : '') + n; }
+  function remainText(ms) {
+    var s = Math.max(0, Math.floor(ms / 1000));
+    var d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+    return (d ? arNum(d) + ' يوم ' : '') + arNum(h) + ':' + arNum(two(m)) + ':' + arNum(two(sec));
+  }
+  function paintCountdown(card) {
+    var box = $('#p-count'); if (!box) return;
+    if (ticker) { clearInterval(ticker); ticker = null; }
+    var target = unlockInstant(card);
+    if (!target) { box.hidden = true; return; }
+    if (target - Date.now() <= 0) { box.hidden = true; return; }
+    box.hidden = false;
+    box.innerHTML = '<span class="count-label">الباركود يظهر بعد</span><span class="count-val" id="p-count-val"></span>' +
+                    '<span class="count-at" id="p-count-at"></span>';
+    var val = $('#p-count-val');
+    var at = $('#p-count-at');
+    at.textContent = 'يفتح ' + fmtDate(new Date(target).toISOString()) + ' · ' + fmtClock(new Date(target).toISOString()) + ' بتوقيت المدينة';
+    function step() {
+      var left = target - Date.now();
+      if (left <= 0) {
+        clearInterval(ticker); ticker = null;
+        box.hidden = true;
+        onUnlock(card);
+        return;
+      }
+      val.textContent = remainText(left);
+    }
+    step();
+    ticker = setInterval(step, 1000);
+  }
+  /* At zero the barcode appears on its own, without a reload. */
+  async function onUnlock(card) {
+    var img = card && card.barcode && (card.barcode.img || card.barcode.image);
+    if (img) { showBarcode(img); return; }
+    if (S.person && S.person.id) {
+      try {
+        var again = await fsDoc('cards/' + S.person.id);
+        if (again) {
+          var variants = Array.isArray(again.variants) ? again.variants : [again];
+          var keyB64 = S.lastKey;
+          if (keyB64) {
+            var v = variants[S.lastVariant || 0] || variants[0];
+            var key = await crypto.subtle.importKey('raw', b64ToBytes(keyB64), { name: 'AES-GCM' }, false, ['decrypt']);
+            var plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64ToBytes(v.iv), tagLength: 128 }, key, b64ToBytes(v.ct));
+            var fresh = JSON.parse(dec.decode(plain));
+            if (fresh && fresh.barcode && (fresh.barcode.img || fresh.barcode.image)) { renderPilgrimCard(fresh); return; }
+          }
+        }
+      } catch (e) {}
+    }
+    var st = $('#p-status'); if (st) { st.className = 'badge warn'; st.textContent = 'الباركود لسه مجاش'; }
+  }
+  function showBarcode(img) {
+    var qr = $('#qr'); if (!qr) return;
+    qr.innerHTML = '';
+    var im = document.createElement('img');
+    im.src = img; im.alt = 'تصريح'; im.style.width = '100%'; im.style.borderRadius = '12px';
+    qr.appendChild(im); qr.classList.add('show');
+    var btn = $('#qr-btn'); if (btn) { btn.hidden = false; btn.textContent = 'إخفاء رمز QR'; }
   }
   function ownVisit() {
     var p = S.person; if (!p) return '';
@@ -621,7 +708,7 @@ button{cursor:pointer}
       for (var i = 0; i < matches.length; i++) {
         S.person = matches[i];
         var r = await unlockPerson(matches[i], dob);
-        if (r.card) { renderPilgrimCard(r.card); return; }
+        if (r.card) { S.lastKey = r.keyB64; S.lastVariant = r.variant; renderPilgrimCard(r.card); return; }
         if (r.missing) { renderWaitingCard(matches[i]); return; }
       }
       setErr('#pil-err', 'تاريخ الميلاد مش مطابق.');
