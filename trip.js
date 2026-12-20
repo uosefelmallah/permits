@@ -1168,7 +1168,7 @@
       text.appendChild(el('small', null, bits.join(' • ')));
       /* When the trip visits. The time lives on each section, so a trip whose
          women and men visit at different hours says both. */
-      var whens = (trip.sections || []).filter(function (sec) { return sec && sec.visitAt; });
+      var whens = (trip.sections || []).filter(function (sec) { return sec && sec.visitAt && !sec.closed; });
       if (whens.length) {
         var first = new Date(whens[0].visitAt).getTime();
         var same = whens.every(function (w) { return new Date(w.visitAt).getTime() === first; });
