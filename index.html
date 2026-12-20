@@ -88,6 +88,7 @@
         <span class="role-arrow" aria-hidden="true">‹</span>
       </button>
     </div>
+    <div class="role-pick" id="trip-choice" hidden></div>
   </div>
   <div class="gate-card" id="gate-card" hidden>
     <div class="mark" aria-hidden="true"><span>Athar-Rawda</span></div>
@@ -176,10 +177,38 @@
     var card = document.getElementById('gate-card');
     var pw = document.getElementById('pw');
     function showRole() { if (role) role.hidden = false; if (card) card.hidden = true; }
-    /* The pilgrim never needs a password: his name, then his birth date,
-       opens his own card. */
+    /* The pilgrim never needs a password. He goes to the same lookup the 61
+       pilgrims already hold: the open trip, its own key, name then birth date,
+       then his own card. With more than one trip open, the trips come first. */
+    var OPEN_TRIPS = [
+      { title: 'رحلة 20-12 اعمار المنار',
+        href: 'trip.html#t=t-20-12&k=wSPdp5p0BVqYGdHSvDQiTQ1mtv0Srjr1sT9pHgZnbjA' }
+    ];
+    function showTripList(list) {
+      var box = document.getElementById('trip-choice');
+      if (!box) return;
+      box.textContent = '';
+      list.forEach(function (t) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'role-btn pilgrim';
+        var text = document.createElement('span');
+        text.className = 'role-text';
+        var nm = document.createElement('span');
+        nm.className = 'role-name';
+        nm.textContent = t.title;
+        text.appendChild(nm);
+        b.appendChild(text);
+        b.addEventListener('click', function () { location.href = t.href; });
+        box.appendChild(b);
+      });
+      box.hidden = false;
+    }
     var pil = document.getElementById('role-pilgrim');
-    if (pil) pil.addEventListener('click', function () { location.href = 'pilgrim.html'; });
+    if (pil) pil.addEventListener('click', function () {
+      if (OPEN_TRIPS.length === 1) { location.href = OPEN_TRIPS[0].href; return; }
+      showTripList(OPEN_TRIPS);
+    });
     var sup = document.getElementById('role-supervisor');
     if (sup) sup.addEventListener('click', function () { location.href = 'admin.html'; });
     var lockBtn = document.getElementById('lock');
