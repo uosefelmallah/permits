@@ -147,7 +147,6 @@ button{cursor:pointer}
         <select class="input" id="dob-year" aria-label="سنة"></select>
       </div>
     </div>
-    <label class="remember" id="remember-row" for="remember"><input id="remember" type="checkbox"> تذكرني على الجهاز ده</label>
     <div class="err" id="pil-err" role="alert"></div>
     <button class="btn" type="submit">افتح تصريحي</button>
   </form>
@@ -158,7 +157,6 @@ button{cursor:pointer}
     <div class="row perm"><span>رقم التصريح</span><b dir="ltr" id="p-no">—</b></div>
     <button class="btn" style="margin-top:14px" id="qr-btn">عرض رمز QR</button>
     <div class="qr" id="qr"></div>
-    <button type="button" class="linkbtn" id="forget" hidden>مش أنا — غيّر الاسم</button>
   </div>
   <div class="note" id="pilgrim-note">يُرجى الوصول قبل موعدك بـ ٣٠ دقيقة وإبراز رمز QR عند البوابة.</div>
 </section>
@@ -172,6 +170,7 @@ button{cursor:pointer}
     <h1>اختر رحلتك</h1>
   </div>
   <div class="card stack" id="trip-list"><div class="label">الرحلات المتاحة</div></div>
+  <button type="button" class="linkbtn" id="sup-exit" hidden>خروج</button>
 </section>
 
 <!-- 3) المشرف: كلمة المرور -->
@@ -184,6 +183,7 @@ button{cursor:pointer}
   </div>
   <form class="card stack" id="pass-form" autocomplete="off">
     <div class="field"><label for="pw">أدخل كلمة المرور الخاصة بك</label><input class="input" id="pw" type="password" placeholder="••••••••" autocomplete="current-password"></div>
+    <label class="remember" for="remember-sup"><input id="remember-sup" type="checkbox"> تذكرني</label>
     <div class="err" id="pass-err" role="alert"></div>
     <button class="btn" type="submit">دخول</button>
   </form>
@@ -307,6 +307,12 @@ button{cursor:pointer}
   }
   var S = { listScroll: null, listShown: false, trips: null, trip: null, tripKey: null, dataKey: null, section: null, person: null, tripId: '', tripTitle: '', tripDate: '', tripSections: [] };
 
+  /* ==== تذكرني for the supervisor: this device keeps the table key only ==== */
+  var SUP_REM = 'meeza.sup.remember.v1';
+  function readSupRemembered() { try { var r = localStorage.getItem(SUP_REM); return r ? JSON.parse(r) : null; } catch (e) { return null; } }
+  function saveSupRemembered(rec) { try { localStorage.setItem(SUP_REM, JSON.stringify(rec)); } catch (e) {} }
+  function forgetSupRemembered() { try { localStorage.removeItem(SUP_REM); } catch (e) {} }
+
   /* ==== supervisor: password opens the real trip table ==== */
   async function openTable(pw) {
     var entry = await fsDoc('meta/admin') || await staticJson('data/admin.json');
@@ -322,7 +328,7 @@ button{cursor:pointer}
         if (sealed) { var p = await decryptRaw(data.key, sealed); table = (p && Array.isArray(p.trips)) ? p.trips : null; }
         if (table) S.dataKey = data.key;
       }
-      if (table) return table;
+      if (table) { S.variant = i; return table; }
     }
     return null;
   }
@@ -492,31 +498,6 @@ button{cursor:pointer}
     return hit && hit.visitAt ? hit.visitAt : '';
   }
 
-  /* ==== تذكرني: this device only, and only when the person asked ==== */
-  var REM_KEY = 'meeza.remember.v1';
-  function readRemembered() { try { var raw = localStorage.getItem(REM_KEY); return raw ? JSON.parse(raw) : null; } catch (e) { return null; } }
-  function saveRemembered(rec) { try { localStorage.setItem(REM_KEY, JSON.stringify(rec)); } catch (e) {} }
-  function forgetRemembered() { try { localStorage.removeItem(REM_KEY); } catch (e) {} }
-  function remember(person, k, unlocked) {
-    saveRemembered({ v: 1, trip: S.tripId || '', k: k || '', id: person.id, name: person.name, section: person.section, n: person.n, key: unlocked.keyB64, variant: unlocked.variant });
-  }
-  async function reopenRemembered(rec) {
-    var card = await fsDoc('cards/' + rec.id);
-    if (!card) { try { card = await staticJson('data/cards/' + rec.id + '.json'); } catch (e) { return null; } }
-    var variants = Array.isArray(card.variants) ? card.variants : [card];
-    var v = variants[rec.variant] || variants[0];
-    if (!v) return null;
-    try {
-      var key = await crypto.subtle.importKey('raw', b64ToBytes(rec.key), { name: 'AES-GCM' }, false, ['decrypt']);
-      var plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64ToBytes(v.iv), tagLength: 128 }, key, b64ToBytes(v.ct));
-      return JSON.parse(dec.decode(plain));
-    } catch (e) { return null; }
-  }
-  function setRememberUi(on) {
-    var f = $('#forget'); if (f) f.hidden = !on;
-    var r = $('#remember-row'); if (r) r.hidden = on;
-  }
-
   /* ==== one person's full permit, opened from the permits list ==== */
   function permitBody(p, sec) {
     var wrap = document.createElement('div');
@@ -585,6 +566,10 @@ button{cursor:pointer}
     try {
       var trips = await openTable(pw);
       if (!trips) { show('s-pass'); setErr('#pass-err', 'كلمة المرور غير صحيحة، حاول مرة أخرى'); return; }
+      var box = $('#remember-sup');
+      if (box && box.checked && S.dataKey) saveSupRemembered({ v: 1, variant: S.variant || 0, dataKey: S.dataKey });
+      else forgetSupRemembered();
+      setSupExit(true);
       S.trips = trips;
       $('#pw').value = '';
       renderTrips(); show('s-trips');
@@ -592,6 +577,30 @@ button{cursor:pointer}
       show('s-pass'); setErr('#pass-err', 'تعذّر فتح التصاريح. اتأكد من النت وجرّب تاني.');
     } finally { btn.disabled = false; btn.textContent = 'دخول'; }
   });
+  function setSupExit(on) { var x = $('#sup-exit'); if (x) x.hidden = !on; }
+  var supExit = $('#sup-exit');
+  if (supExit) supExit.addEventListener('click', function () {
+    forgetSupRemembered();
+    S.trips = null; S.trip = null; S.dataKey = null;
+    var tl = $('#trip-list'); if (tl) tl.innerHTML = '<div class="label">الرحلات المتاحة</div>';
+    if ($('#pw')) $('#pw').value = '';
+    if ($('#remember-sup')) $('#remember-sup').checked = false;
+    setSupExit(false);
+    show('s-home');
+  });
+  async function bootSupervisor() {
+    var rec = readSupRemembered();
+    if (!rec || !rec.dataKey) return false;
+    try {
+      var sealed = await fsDoc('meta/adminData');
+      if (!sealed) { forgetSupRemembered(); return false; }
+      var payload = await decryptRaw(rec.dataKey, sealed);
+      if (!payload || !Array.isArray(payload.trips)) { forgetSupRemembered(); return false; }
+      S.dataKey = rec.dataKey; S.trips = payload.trips;
+      renderTrips(); setSupExit(true); show('s-trips');
+      return true;
+    } catch (e) { forgetSupRemembered(); return false; }
+  }
   $('#q').addEventListener('input', renderPermits);
   $('#qr-btn').addEventListener('click', function () {
     var q = $('#qr'); q.classList.toggle('show');
@@ -612,31 +621,16 @@ button{cursor:pointer}
       for (var i = 0; i < matches.length; i++) {
         S.person = matches[i];
         var r = await unlockPerson(matches[i], dob);
-        if (r.card) {
-          if ($('#remember') && $('#remember').checked) { var lp = linkParams(); remember(matches[i], lp.k, r); setRememberUi(true); }
-          else { forgetRemembered(); setRememberUi(false); }
-          renderPilgrimCard(r.card);
-          return;
-        }
+        if (r.card) { renderPilgrimCard(r.card); return; }
         if (r.missing) { renderWaitingCard(matches[i]); return; }
       }
       setErr('#pil-err', 'تاريخ الميلاد مش مطابق.');
     } catch (err) { setErr('#pil-err', 'حصلت مشكلة. جرّب تاني.'); }
     finally { btn.disabled = false; btn.textContent = 'افتح تصريحي'; }
   });
-  var forgetBtn = $('#forget');
-  if (forgetBtn) forgetBtn.addEventListener('click', function () {
-    forgetRemembered();
-    $('#pil-card').hidden = true;
-    $('#pilgrim-form').hidden = false;
-    $('#p-name').textContent = 'تصريحك';
-    $('#pil-name').value = ''; $('#pil-err').textContent = '';
-    if ($('#remember')) $('#remember').checked = false;
-    setRememberUi(false);
-    show('s-pilgrim');
-  });
   (async function boot() {
     fillDob();
+    bootSupervisor();
     try {
       var data = await loadLink();
       S.people = (data && Array.isArray(data.people)) ? data.people : [];
@@ -648,12 +642,6 @@ button{cursor:pointer}
       setErr('#pil-err', why === 'link-missing' ? 'افتح اللينك اللي وصلك من المشرف عشان تشوف تصريحك.' : 'تعذّر فتح اللينك، جرّب تحديث الصفحة.');
       $('#pilgrim-form').hidden = true;
       $('#p-name').textContent = 'تصريحك';
-    }
-    var saved = readRemembered();
-    if (saved && saved.key && saved.id) {
-      var card = await reopenRemembered(saved);
-      if (card) { renderPilgrimCard(card); setRememberUi(true); show('s-pilgrim'); }
-      else { forgetRemembered(); }
     }
   })();
 })();
