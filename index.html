@@ -42,6 +42,8 @@ button{cursor:pointer}
 /* الأزرار والحقول */
 .btn{height:56px;border:0;border-radius:16px;background:var(--green);color:#fff;font-size:18px;font-weight:800;width:100%}
 .btn.gold{background:linear-gradient(135deg,var(--gold-l),var(--gold));color:var(--ink)}
+.credit{margin:26px 0 20px;text-align:center;font-size:12px;font-weight:600;letter-spacing:.2px;color:#8A968F;direction:ltr;unicode-bidi:plaintext}
+.credit:last-child{margin-bottom:calc(20px + env(safe-area-inset-bottom))}
 .back-link{background:none;border:0;padding:0 0 12px;font:inherit;font-size:14px;font-weight:700;color:var(--green);cursor:pointer}
 .btn--quiet{margin-top:16px;background:#fff;color:var(--green);border:1.5px solid var(--green);box-shadow:none}
 .btn--quiet:active{background:#F1F6F3}
@@ -776,13 +778,15 @@ button{cursor:pointer}
     }
 
     /* crop to what was actually drawn, then sign it */
-    var finalH = Math.min(H, y + 210);
+    var finalH = Math.min(H, y + 250);
     var out = document.createElement('canvas'); out.width = W; out.height = finalH;
     var o = out.getContext('2d');
     o.drawImage(cv, 0, 0);
     o.direction = 'rtl'; o.textAlign = 'center';
     o.fillStyle = '#4D6158'; o.font = '600 24px Tajawal, system-ui, sans-serif';
-    o.fillText('meeza.online', W / 2, finalH - 62);
+    o.fillText('meeza.online', W / 2, finalH - 78);
+    o.fillStyle = '#8A968F'; o.font = '600 22px Tajawal, system-ui, sans-serif'; o.direction = 'ltr';
+    o.fillText('developed by elmallah 🤙🏻', W / 2, finalH - 40);
     return out.toDataURL('image/png');
   }
   var pilBack = $('#pil-back');
@@ -1224,5 +1228,6 @@ button{cursor:pointer}
 })();
 
 </script>
+<footer class="credit">developed by elmallah 🤙🏻</footer>
 </body>
 </html>
