@@ -107,6 +107,14 @@ body.v2 .back{
   font-size:14px; font-weight:600; color:var(--brand-2);
   padding:6px 2px; margin-bottom:8px;
 }
+/* inside a gate card the back control was a raw browser button: grey box,
+   hard border. It sits like the other controls now. */
+body.v2 .gate-card .back{
+  background:#f7f3e8; border:1px solid #ece3cd; box-shadow:none;
+  color:#5b4a1e; font-weight:700; font-size:13.5px;
+  padding:6px 13px; border-radius:999px; margin:0 0 12px;
+}
+body.v2 .gate-card .back:active{background:#efe9d8}
 
 /* ---------- role choice ---------- */
 body.v2 .roles{gap:14px; margin-top:22px}

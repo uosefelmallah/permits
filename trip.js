@@ -946,7 +946,7 @@
     if (visitDate) foot.appendChild(passField('تاريخ الزيارة', visitDate));
     if (p.permit_no) foot.appendChild(passField('رقم التصريح', p.permit_no, 'pass-no'));
     if (visitTime) foot.appendChild(passField('ميعاد الزيارة', visitTime));
-    if (p.dob) foot.appendChild(passField('تاريخ الميلاد', p.dob));
+    if (p.dob) foot.appendChild(passField('تاريخ الميلاد', arDate(p.dob)));
     if (p.pending && p.permitName) foot.appendChild(passField('الاسم على التصريح', p.permitName));
     if (p.group) foot.appendChild(passField('المجموعة', p.group));
     if (p.note) foot.appendChild(passField('ملاحظة', p.note));
