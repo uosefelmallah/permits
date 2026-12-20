@@ -82,6 +82,14 @@ button{cursor:pointer}
 .pending-chip{background:#FDF3D6;color:#6B4C00;border:1px solid #ECD9A5;font-weight:700}
 .pending-chip.chip--count{background:#EEF4F1;color:#1F5D4A;border:1px solid #D5E3DB;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
 .pending-chip.chip--count b{font-weight:700;margin-inline-start:2px}
+/* ==== اقتراحات الاسم تحت الخانة ==== */
+.suggest{margin-top:8px;border:1px solid var(--line);border-radius:16px;background:#fff;overflow:hidden;box-shadow:0 10px 24px rgba(10,42,34,.10)}
+.suggest:empty{display:none}
+.suggest button{display:block;width:100%;padding:13px 14px;background:none;border:0;border-bottom:1px solid #F0EADA;font:inherit;font-size:15.5px;font-weight:600;color:var(--ink);text-align:start;cursor:pointer}
+.suggest button:last-child{border-bottom:0}
+.suggest button:active{background:#F7F4EA}
+.suggest .none,.suggest .hint{padding:13px 14px;font-size:14px;font-weight:600;color:var(--muted)}
+.suggest .hint{color:#0F4A37}
 .search{position:relative;margin:-30px 20px 0}
 .search input{width:100%;height:52px;padding:0 16px;border:0;border-radius:16px;background:#fff;box-shadow:0 10px 26px rgba(10,42,34,.18);color:var(--ink)}
 .search input:focus{outline:2px solid var(--gold)}
@@ -167,7 +175,7 @@ button{cursor:pointer}
     <h1 id="p-name">تصريحك</h1>
   </div>
   <form class="card stack" id="pilgrim-form" autocomplete="off">
-    <div class="field"><label for="pil-name">الاسم زي ما هو في الباسبور</label><input class="input" id="pil-name" type="text" autocomplete="off" spellcheck="false" placeholder="مثال: منال فايز عبد المجيد"></div>
+    <div class="field"><label for="pil-name">الاسم زي ما هو في الباسبور</label><input class="input" id="pil-name" type="text" autocomplete="off" spellcheck="false" placeholder="اكتب جزء من اسمك"><div id="pil-suggest" class="suggest" role="listbox" aria-label="أسماء مطابقة"></div></div>
     <div class="field">
       <label>تاريخ الميلاد</label>
       <div style="display:flex;gap:8px">
@@ -807,6 +815,60 @@ button{cursor:pointer}
     var q = $('#qr'); q.classList.toggle('show');
     this.textContent = q.classList.contains('show') ? 'إخفاء رمز QR' : 'عرض رمز QR';
   });
+  /* ==== the name field is a live search ====
+     Type a part of the name, in any order, and the names from this trip's own
+     roster appear underneath; tapping one carries straight on to the birth
+     date. Arabic-Indic digits count as digits. */
+  var PIL_DEBOUNCE = null, PIL_PICKED = null;
+  function digitsAscii(str) {
+    return String(str || '').replace(/[\u0660-\u0669]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); })
+      .replace(/[\u06F0-\u06F9]/g, function (d) { return String(d.charCodeAt(0) - 0x06F0); });
+  }
+  function nameMatches(name, q) {
+    var n = arNorm(digitsAscii(name));
+    var toks = String(q || '').split(' ').filter(Boolean);
+    if (!toks.length) return false;
+    return toks.every(function (t) { return n.indexOf(t) !== -1; });
+  }
+  function pilSuggest(q) {
+    var box = $('#pil-suggest'); if (!box) return;
+    box.innerHTML = '';
+    PIL_PICKED = null;
+    if (!q || q.length < 2) return;
+    var hits = (S.people || []).filter(function (p) { return nameMatches(p.name, q); });
+    if (!hits.length) {
+      var none = document.createElement('div'); none.className = 'none';
+      none.textContent = 'مفيش اسم بالشكل ده. اكتبه كامل زي الباسبور، أو كلّم المشرف.';
+      box.appendChild(none);
+      return;
+    }
+    hits.slice(0, 8).forEach(function (p) {
+      var b = document.createElement('button'); b.type = 'button';
+      b.textContent = p.name || '';
+      b.addEventListener('click', function () {
+        PIL_PICKED = p;
+        $('#pil-name').value = p.name || '';
+        box.innerHTML = '';
+        var hint = document.createElement('div'); hint.className = 'hint';
+        hint.textContent = 'تمام. اختار تاريخ الميلاد عشان يفتح تصريحك.';
+        box.appendChild(hint);
+        var day = $('#dob-day'); if (day) day.focus();
+        if (day && day.scrollIntoView) day.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      });
+      box.appendChild(b);
+    });
+    if (hits.length > 8) {
+      var more = document.createElement('div'); more.className = 'none';
+      more.textContent = 'في أسماء أكتر، كمّل الاسم شوية.';
+      box.appendChild(more);
+    }
+  }
+  $('#pil-name').addEventListener('input', function () {
+    var q = arNorm(digitsAscii($('#pil-name').value));
+    clearTimeout(PIL_DEBOUNCE);
+    PIL_DEBOUNCE = setTimeout(function () { pilSuggest(q); }, 150);
+  });
+
   $('#pilgrim-form').addEventListener('submit', async function (e) {
     e.preventDefault();
     var name = $('#pil-name').value.trim().replace(/\s+/g, ' ');
@@ -815,7 +877,7 @@ button{cursor:pointer}
     if (name.length < 4) { setErr('#pil-err', 'اكتب اسمك كامل زي الباسبور.'); return; }
     if (!d || !m || !y) { setErr('#pil-err', 'اختار تاريخ الميلاد الأول.'); return; }
     var dob = y + '-' + (m.length < 2 ? '0' + m : m) + '-' + (d.length < 2 ? '0' + d : d);
-    var matches = (S.people || []).filter(function (p) { return nk(p.name) === nk(name); });
+    var matches = PIL_PICKED ? [PIL_PICKED] : (S.people || []).filter(function (p) { return nk(p.name) === nk(name); });
     if (!matches.length) { setErr('#pil-err', 'الاسم مش موجود. اكتبه كامل زي الباسبور، أو كلّم المشرف.'); return; }
     var btn = $('#pilgrim-form button[type=submit]'); btn.disabled = true; btn.textContent = 'بنتأكد...';
     try {

@@ -204,10 +204,22 @@
     return false;
   }
 
+  /* Arabic-Indic digits count as digits, so a typed ٢٠٠٠ finds 2000. */
+  function digitsAscii(str) {
+    return String(str || '').replace(/[\u0660-\u0669]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); })
+      .replace(/[\u06F0-\u06F9]/g, function (d) { return String(d.charCodeAt(0) - 0x06F0); });
+  }
+
+  /* Every part of what he typed has to be in the name, in any order: «محمد
+     حبيبة» finds «حبيبة محمد احمد». */
   function matches(name, q) {
     if (!q) return false;
-    if (arNorm(name).indexOf(q) !== -1) return true;
-    return matchesNoSpace(name, normKey(q));
+    var n = arNorm(name);
+    if (n.indexOf(q) !== -1) return true;
+    if (matchesNoSpace(name, normKey(q))) return true;
+    var toks = String(q).split(' ').filter(Boolean);
+    if (toks.length > 1 && toks.every(function (t) { return n.indexOf(t) !== -1; })) return true;
+    return false;
   }
 
   /* Closest matches first: the plain substring before the spacing-tolerant one. */
@@ -1344,14 +1356,14 @@
   var debounce = null;
   nameInput.addEventListener('input', function () {
     clearTimeout(debounce);
-    var q = arNorm(nameInput.value);
+    var q = arNorm(digitsAscii(nameInput.value));
     debounce = setTimeout(function () { renderResults(q); }, 180);
   });
 
   document.getElementById('name-form').addEventListener('submit', function (e) {
     e.preventDefault();
     clearTimeout(debounce);
-    renderResults(arNorm(nameInput.value));
+    renderResults(arNorm(digitsAscii(nameInput.value)));
   });
 
   document.getElementById('dob-form').addEventListener('submit', async function (e) {
