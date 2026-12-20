@@ -1298,8 +1298,9 @@
      front page's مشرف card, so the password is the gate, not the hiding. */
   var supDoor = document.getElementById('sup-door');
   if (supDoor) supDoor.addEventListener('click', function () {
-    var b = document.getElementById('role-admin');
-    if (b) b.click();
+    /* The supervisor's list is the front door's own list - one screen, not a
+       copy - so this door leads there, with the link kept for the way back. */
+    location.href = 'index.html?super=1' + (location.hash || '');
   });
 
   document.getElementById('role-pilgrim').addEventListener('click', function () {
@@ -1584,7 +1585,13 @@
        remembered supervisor gets the supervisor's own list - the same list and
        the same rows as supervisor.html, because it is the same code. */
     var isSuperDevice = !SUPER_ENTRY && !!(readRememberedSupervisor() || readFrontDoorSupervisor());
-    var b = document.getElementById((SUPER_ENTRY || isSuperDevice) ? 'role-admin' : 'role-pilgrim');
+    if (SUPER_ENTRY || isSuperDevice) {
+      /* A supervisor's list lives in the front door's design, so this phone
+         goes there instead of growing a second list of its own. */
+      location.replace('index.html?super=1' + (location.hash || ''));
+      return;
+    }
+    var b = document.getElementById('role-pilgrim');
     if (b) b.click();
   })();
 

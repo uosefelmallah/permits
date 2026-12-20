@@ -66,6 +66,22 @@ button{cursor:pointer}
 .note{margin:12px 20px 0;display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:16px;background:var(--warn-bg);color:var(--warn);font-size:14px;line-height:1.5}
 
 /* قائمة التصاريح */
+/* ==== المشرف: شريط العدادات + صفوف الأسماء ==== */
+.stats{position:relative;display:flex;flex-wrap:wrap;gap:7px;margin-top:11px}
+.stat{display:inline-flex;align-items:baseline;gap:6px;padding:5px 11px;border-radius:999px;font-size:12.5px;font-weight:600;background:rgba(255,255,255,.12);color:#eaf3ee;border:1px solid rgba(255,255,255,.18)}
+.stat b{font-size:14.5px;font-weight:700;color:#fff}
+.stat--gold{background:rgba(201,162,39,.22);border-color:rgba(201,162,39,.4);color:#f7e7b6}
+.stat--gold b{color:#fff6d8}
+.cards.list{display:flex;flex-direction:column;gap:9px;margin:18px 20px 0}
+.person{border-radius:14px;border:1.5px solid var(--line);background:#fff;box-shadow:0 1px 0 rgba(14,28,23,.03);opacity:0;transform:translateY(8px);animation:cardIn .38s cubic-bezier(.2,.7,.3,1) forwards}
+@keyframes cardIn{to{opacity:1;transform:none}}
+.person-head{display:flex;align-items:center;gap:11px;width:100%;min-height:62px;padding:15px 14px;background:none;border:0;font:inherit;color:inherit;text-align:start;cursor:pointer}
+.person-name{flex:1;font-size:16.5px;font-weight:600;line-height:1.45}
+.num{flex:none;min-width:30px;height:30px;padding:0 8px;border-radius:9px;background:#F3EFE3;color:#5B4A1E;border:1px solid #E6DCC4;font-size:13px;font-weight:700;display:grid;place-items:center}
+.chev{flex:none;width:28px;height:28px;display:grid;place-items:center;color:#8B978F}
+.pending-chip{background:#FDF3D6;color:#6B4C00;border:1px solid #ECD9A5;font-weight:700}
+.pending-chip.chip--count{background:#EEF4F1;color:#1F5D4A;border:1px solid #D5E3DB;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pending-chip.chip--count b{font-weight:700;margin-inline-start:2px}
 .search{position:relative;margin:-30px 20px 0}
 .search input{width:100%;height:52px;padding:0 16px;border:0;border-radius:16px;background:#fff;box-shadow:0 10px 26px rgba(10,42,34,.18);color:var(--ink)}
 .search input:focus{outline:2px solid var(--gold)}
@@ -227,14 +243,15 @@ button{cursor:pointer}
 
 <!-- 5) المشرف: تصاريح الرحلة -->
 <section class="screen" id="s-permits">
-  <div class="hero" style="padding-bottom:60px">
+  <div class="hero">
     <svg class="deco" aria-hidden="true" viewBox="0 0 390 120" preserveAspectRatio="xMidYMax slice"><path d="M20 120V70h14v50zM27 52l7 18H20zM120 120V90q35-60 70 0v30zM300 120V40h16v80zM308 18l8 22h-16z" fill="#E6C968"/></svg>
     <button class="back" data-go="s-gender" aria-label="رجوع"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
     <div class="sub" id="permits-sub"></div>
     <h1>تصاريح الرحلة</h1>
+    <div class="stats" id="stats"></div>
   </div>
   <div class="search"><label for="q" style="position:absolute;width:1px;height:1px;overflow:hidden">بحث</label><input id="q" type="search" placeholder="ابحث بالاسم أو رقم التصريح"></div>
-  <div class="list"><div class="meta"><span id="count"></span></div><div id="permit-list" class="list" style="margin:0"></div></div>
+  <div id="permit-list" class="cards list"></div>
 </section>
 
 <!-- 6) المشرف: تصريح واحد كامل -->
@@ -404,32 +421,87 @@ button{cursor:pointer}
     if (p.pending) return { cls: 'warn', text: 'قيد المراجعة' };
     return { cls: 'warn', text: sec && sec.closed ? 'بدون تصريح' : 'لسه من غير تصريح' };
   }
+  /* ==== the countdown chip, the same one the supervisor's rows carry ====
+     Live, ticking, tight to the name; it turns into «دلوقتي» the moment the
+     barcode is due. */
+  var CHIP_ITEMS = [], CHIP_TIMER = null;
+  function humanRemaining(ms) {
+    var total = Math.max(0, Math.floor(ms / 1000));
+    var d = Math.floor(total / 86400), h = Math.floor((total % 86400) / 3600), m = Math.floor((total % 3600) / 60), s = total % 60;
+    return (d ? arNum(d) + ' يوم ' : '') + arNum(two(h)) + ':' + arNum(two(m)) + ':' + arNum(two(s));
+  }
+  function paintChip(item) {
+    var left = item.target - Date.now();
+    item.val.textContent = left > 0 ? humanRemaining(left) : 'دلوقتي';
+    return left <= 0;
+  }
+  function chipCountdown(barcodeAt) {
+    var chip = document.createElement('span'); chip.className = 'pending-chip chip--count';
+    chip.appendChild(document.createTextNode('الباركود بعد '));
+    var val = document.createElement('b'); val.textContent = '—';
+    chip.appendChild(val);
+    var item = { target: new Date(barcodeAt).getTime(), val: val };
+    paintChip(item);
+    CHIP_ITEMS.push(item);
+    if (!CHIP_TIMER) CHIP_TIMER = setInterval(function () { CHIP_ITEMS.forEach(paintChip); }, 1000);
+    return chip;
+  }
+  function statChip(label, value, gold) {
+    var c = document.createElement('span'); c.className = 'stat' + (gold ? ' stat--gold' : '');
+    var b = document.createElement('b'); b.textContent = arNum(value);
+    var t = document.createElement('span'); t.textContent = label;
+    c.append(b, t);
+    return c;
+  }
+  function paintStats(all, sec) {
+    var box = $('#stats'); if (!box) return;
+    box.innerHTML = '';
+    var withP = all.filter(function (p) { return p.hasPermit; }).length;
+    var pending = all.filter(function (p) { return p.pending; }).length;
+    var noBooking = all.filter(function (p) { return p.noBooking; }).length;
+    var missing = Math.max(0, all.length - withP - pending - noBooking);
+    box.appendChild(statChip('تصريح', withP));
+    box.appendChild(statChip('اسم في القسم', all.length));
+    if (pending) box.appendChild(statChip('محتاج تأكيد', pending, true));
+    if (noBooking) box.appendChild(statChip('ليس لديهم تصريح', noBooking));
+    if (missing > 0) box.appendChild(statChip('مستني الباركود', missing));
+  }
+  function rowChip(p, sec) {
+    if (p.noBooking) { var a = document.createElement('span'); a.className = 'pending-chip chip--none'; a.textContent = 'ليس لديهم تصريح'; return a; }
+    if (p.pending) { var b = document.createElement('span'); b.className = 'pending-chip'; b.textContent = 'تأكيد الاسم'; return b; }
+    if (!p.hasPermit) {
+      if (sec && sec.barcodeAt && new Date(sec.barcodeAt).getTime() > Date.now()) return chipCountdown(sec.barcodeAt);
+      var c = document.createElement('span'); c.className = 'pending-chip'; c.textContent = 'مؤكد ومستني الباركود'; return c;
+    }
+    return null;
+  }
   function renderPermits() {
     var sec = S.section, all = (sec && sec.permits) || [], q = arNorm($('#q').value);
     var rows = all.filter(function (p) { return !q || arNorm(p.name).indexOf(q) >= 0 || String(p.permit_no || '').indexOf(q) >= 0; });
-    $('#count').textContent = arNum(rows.length) + ' من ' + arNum(all.length) + ' اسم';
+    paintStats(all, sec);
+    CHIP_ITEMS.length = 0;
     var list = $('#permit-list'); list.innerHTML = '';
     var fresh = !S.listShown; S.listShown = true;
     list.classList.toggle('no-anim', !fresh);
     if (!rows.length) { var e = document.createElement('div'); e.className = 'empty'; e.textContent = 'لا توجد نتائج'; list.appendChild(e); return; }
-    rows.forEach(function (p) {
-      var it = document.createElement('div'); it.className = 'item';
-      var l = document.createElement('div');
-      var n = document.createElement('div'); n.className = 'n'; n.textContent = arNum(p.n) + '. ' + (p.name || '');
-      var d = document.createElement('div'); d.className = 'd';
-      var bits = [];
-      if (p.permit_no) bits.push('تصريح ' + p.permit_no);
-      if (p.slot) bits.push(fmtTime(p.slot));
-      d.textContent = bits.length ? bits.join(' · ') : '';
-      l.append(n, d);
-      var st = statusOf(p, sec), bd = document.createElement('span');
-      bd.className = 'badge ' + st.cls; bd.textContent = st.text;
-      it.append(l, bd);
-      it.style.cursor = 'pointer';
-      it.addEventListener('click', function () { openPermit(p, sec); });
-      list.appendChild(it);
+    rows.forEach(function (p, i) {
+      var person = document.createElement('article'); person.className = 'person';
+      person.style.animationDelay = Math.min(i, 14) * 30 + 'ms';
+      var head = document.createElement('button'); head.className = 'person-head'; head.type = 'button';
+      if (p.n != null) { var num = document.createElement('span'); num.className = 'num'; num.textContent = arNum(p.n); head.appendChild(num); }
+      var name = document.createElement('span'); name.className = 'person-name';
+      name.appendChild(document.createTextNode(p.name || ''));
+      var chip = rowChip(p, sec);
+      if (chip) name.appendChild(chip);
+      head.appendChild(name);
+      var chev = document.createElement('span'); chev.className = 'chev';
+      chev.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+      head.appendChild(chev);
+      head.addEventListener('click', function () { openPermit(p, sec); });
+      person.appendChild(head);
+      list.appendChild(person);
     });
-    if (fresh) stagger(list, '.item', 8);
+    if (fresh) stagger(list, '.person', 8);
   }
 
   /* ==== pilgrim: the link says the trip, the name + birth date open the card ==== */
@@ -599,6 +671,32 @@ button{cursor:pointer}
   }
 
   /* ==== one person's full permit, opened from the permits list ==== */
+  /* the same countdown block he drew, on the supervisor's permit screen */
+  var permitTicker = null;
+  function permitCountBlock(target) {
+    var box = document.createElement('div'); box.className = 'count';
+    box.innerHTML = '<p class="count-lead">الباركود هيظهر</p><p class="count-label">متبقي</p>' +
+      '<div class="count-units">' +
+      '<div class="cu"><b>٠</b><span>يوم</span></div>' +
+      '<div class="cu"><b>٠</b><span>ساعة</span></div>' +
+      '<div class="cu"><b>٠</b><span>دقيقة</span></div>' +
+      '<div class="cu"><b>٠</b><span>ثانية</span></div>' +
+      '</div><p class="count-at">يفتح ' + fmtDate(new Date(target).toISOString()) + ' · ' + fmtClock(new Date(target).toISOString()) + ' بتوقيت المدينة</p>';
+    var b = box.querySelectorAll('.cu b');
+    function step() {
+      var left = target - Date.now();
+      if (left <= 0) { if (permitTicker) { clearInterval(permitTicker); permitTicker = null; } box.hidden = true; return; }
+      var sec = Math.floor(left / 1000);
+      b[0].textContent = arNum(Math.floor(sec / 86400));
+      b[1].textContent = arNum(Math.floor((sec % 86400) / 3600));
+      b[2].textContent = arNum(two(Math.floor((sec % 3600) / 60)));
+      b[3].textContent = arNum(two(sec % 60));
+    }
+    step();
+    if (permitTicker) clearInterval(permitTicker);
+    permitTicker = setInterval(step, 1000);
+    return box;
+  }
   function permitBody(p, sec) {
     var wrap = document.createElement('div');
     var img = p.barcode && (p.barcode.img || p.barcode.image);
@@ -607,6 +705,8 @@ button{cursor:pointer}
       shot.src = img; shot.alt = 'تصريح ' + (p.name || '');
       shot.style.width = '100%'; shot.style.borderRadius = '14px'; shot.style.display = 'block';
       wrap.appendChild(shot);
+    } else if (sec && sec.barcodeAt && new Date(sec.barcodeAt).getTime() > Date.now()) {
+      wrap.appendChild(permitCountBlock(new Date(sec.barcodeAt).getTime()));
     } else {
       var none = document.createElement('div');
       none.className = 'empty';
@@ -621,6 +721,7 @@ button{cursor:pointer}
       ['القسم', (sec && sec.title) || ''],
       ['تاريخ الزيارة', sec && sec.visitAt ? fmtDate(sec.visitAt) : arDate(S.tripDate)],
       ['ميعاد الزيارة', sec && sec.visitAt ? fmtClock(sec.visitAt) : (p.slot ? fmtTime(p.slot) : '')],
+      ['تاريخ الميلاد', p.dob ? arDate(p.dob) : ''],
       ['ملاحظة', p.note || '']
     ];
     rows.forEach(function (r) {
@@ -730,7 +831,11 @@ button{cursor:pointer}
   });
   (async function boot() {
     fillDob();
-    bootSupervisor();
+    /* ?super=1 is the supervisor door: the trip link's المشرف control and
+       supervisor.html both land here, so there is one supervisor screen only. */
+    var superDoor = /(^|[?&])super=1(&|$)/.test(location.search);
+    var alreadySuper = await bootSupervisor();
+    if (superDoor && !alreadySuper) show('s-pass');
     try {
       var data = await loadLink();
       S.people = (data && Array.isArray(data.people)) ? data.people : [];
