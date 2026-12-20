@@ -203,7 +203,7 @@ button{cursor:pointer}
     <div class="big-date" id="p-date"></div>
     <div class="label" id="p-time"></div>
     <div class="label" id="p-trip" hidden></div>
-    <div class="row perm"><span>رقم التصريح</span><b dir="ltr" id="p-no">—</b></div>
+    <div class="row perm" id="p-no-row"><span>رقم التصريح</span><b dir="ltr" id="p-no">—</b></div>
     <button class="btn" style="margin-top:14px" id="qr-btn">عرض رمز QR</button>
     <button class="btn btn--quiet" id="pil-save" type="button">تحميل التصريح</button>
     <div class="count" id="p-count" hidden></div>
@@ -462,7 +462,7 @@ button{cursor:pointer}
   }
   function statusOf(p, sec) {
     if (p.noBooking) return { cls: 'warn', text: 'ليس لديهم تصريح' };
-    if (p.hasPermit) return { cls: 'ok', text: 'مؤكد' };
+    if (p.hasPermit || p.booked) return { cls: 'ok', text: 'مؤكد' };
     return { cls: 'warn', text: sec && sec.closed ? 'بدون تصريح' : 'لسه من غير تصريح' };
   }
   /* ==== the countdown chip, the same one the supervisor's rows carry ====
@@ -511,6 +511,7 @@ button{cursor:pointer}
   function rowChip(p, sec) {
     if (p.noBooking) { var a = document.createElement('span'); a.className = 'pending-chip chip--none'; a.textContent = 'بدون تصريح'; return a; }
     if (p.notBooked) { var nb = document.createElement('span'); nb.className = 'pending-chip chip--none'; nb.textContent = 'لسه الحجز ما تمش'; return nb; }
+    if (p.booked) return null;
     if (!p.hasPermit) {
       if (sec && sec.barcodeAt && new Date(sec.barcodeAt).getTime() > Date.now()) return chipCountdown(sec.barcodeAt);
       var c = document.createElement('span'); c.className = 'pending-chip'; c.textContent = 'مؤكد ومستني الباركود'; return c;
@@ -596,12 +597,14 @@ button{cursor:pointer}
     var st = $('#p-status');
     if (card.noBooking) { st.className = 'badge warn'; st.textContent = 'بدون تصريح'; }
     else if (card.notBooked) { st.className = 'badge warn'; st.textContent = 'لسه الحجز ما تمش'; }
+    else if (card.booked) { st.className = 'badge ok'; st.textContent = 'مؤكد'; }
     else if (has) { st.className = 'badge ok'; st.textContent = 'مؤكد'; }
     else { st.className = 'badge warn'; st.textContent = card.closed ? 'انتهت الزيارة' : 'لسه من غير تصريح'; }
     var when = card.visitAt || ownVisit();
     $('#p-date').textContent = when ? fmtDate(when) : (card.tripDate ? arDate(card.tripDate) : '');
     $('#p-time').textContent = has && card.slot ? fmtTime(card.slot) : (when ? fmtClock(when) : '');
     $('#p-no').textContent = has && card.permit_no ? card.permit_no : '—';
+    var noRow = $('#p-no-row'); if (noRow) noRow.hidden = !(has && card.permit_no);
     var img = card.barcode && (card.barcode.img || card.barcode.image);
     var target = unlockInstant(card);
     var locked = !!(target && target - Date.now() > 0);
@@ -669,6 +672,7 @@ button{cursor:pointer}
     $('#p-date').textContent = when ? fmtDate(when) : '';
     $('#p-time').textContent = when ? fmtClock(when) : '';
     $('#p-no').textContent = '—';
+    var noRowW = $('#p-no-row'); if (noRowW) noRowW.hidden = true;
     var tripLine2 = $('#p-trip');
     if (tripLine2) {
       tripLine2.hidden = !S.ambiguous;
@@ -728,7 +732,7 @@ button{cursor:pointer}
     var when = card.visitAt || ownVisit();
     var rows = [
       ['الاسم', card.name || ''],
-      ['رقم التصريح', (card.hasPermit !== false && card.permit_no) ? card.permit_no : '—'],
+      ['رقم التصريح', (card.hasPermit !== false && card.permit_no) ? card.permit_no : ''],
       ['تاريخ الزيارة', when ? fmtDate(when) : (card.tripDate ? arDate(card.tripDate) : '—')],
       ['ميعاد الزيارة', when ? fmtClock(when) : (card.slot ? fmtTime(card.slot) : '—')]
     ];
