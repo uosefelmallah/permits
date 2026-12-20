@@ -945,15 +945,18 @@ button{cursor:pointer}
   }
   function permitBody(p, sec) {
     var wrap = document.createElement('div');
-    var img = p.barcode && (p.barcode.img || p.barcode.image);
+    /* a finished trip has no barcode and nothing to wait for, so the screen is
+       the name, the number, the visit and the section */
+    var done = !!(p.closed || (sec && sec.closed));
+    var img = done ? null : (p.barcode && (p.barcode.img || p.barcode.image));
     if (img) {
       var shot = document.createElement('img');
       shot.src = img; shot.alt = 'تصريح ' + (p.name || '');
       shot.style.width = '100%'; shot.style.borderRadius = '14px'; shot.style.display = 'block';
       wrap.appendChild(shot);
-    } else if (permitTarget(sec) && permitTarget(sec) - Date.now() > 0) {
+    } else if (!done && permitTarget(sec) && permitTarget(sec) - Date.now() > 0) {
       wrap.appendChild(permitCountBlock(permitTarget(sec)));
-    } else if (!p.hasPermit && !p.booked) {
+    } else if (!done && !p.hasPermit && !p.booked) {
       var none = document.createElement('div');
       none.className = 'empty';
       none.textContent = (sec && sec.closed) ? 'مفيش تصريح للاسم ده' : 'التصريح لسه مجاش';
