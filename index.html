@@ -22,16 +22,13 @@
   .role-name{display:block; line-height:1.3}
   .role-btn small{display:block; font-size:13px; font-weight:400; margin-top:3px; color:var(--ink-soft)}
   .role-arrow{font-size:22px; line-height:1; flex:none; color:var(--brand); opacity:.7}
-  .role-btn.pilgrim{
+  .role-btn.pilgrim, .role-btn.supervisor{
     background:linear-gradient(180deg,var(--brand-2),var(--brand));
     color:#fff; border-color:transparent;
     box-shadow:0 6px 16px rgba(11,74,58,.28);
+    padding:18px 18px;
   }
-  .role-btn.pilgrim small{color:rgba(255,255,255,.78)}
-  .role-btn.pilgrim .role-arrow{color:#f4e3a8; opacity:1}
-  .role-btn.supervisor{border-color:#e8dcb0; background:var(--gold-soft); color:var(--gold-ink)}
-  .role-btn.supervisor small{color:#8a6f14}
-  .role-btn.supervisor .role-arrow{color:var(--gold-ink)}
+  .role-btn.pilgrim .role-arrow, .role-btn.supervisor .role-arrow{color:#f4e3a8; opacity:1}
   .role-btn:focus-visible{outline:none; box-shadow:0 0 0 4px rgba(18,108,83,.18)}
 
   /* ---------- desktop: the mosque fills the whole page, the card sits on top ---------- */
@@ -80,11 +77,11 @@
     <h1>من أنت؟</h1>
     <div class="role-pick">
       <button id="role-pilgrim" class="role-btn pilgrim" type="button">
-        <span class="role-text"><span class="role-name">معتمر</span><small>تشوف تصريحك بالاسم</small></span>
+        <span class="role-text"><span class="role-name">معتمر</span></span>
         <span class="role-arrow" aria-hidden="true">‹</span>
       </button>
       <button id="role-supervisor" class="role-btn supervisor" type="button">
-        <span class="role-text"><span class="role-name">مشرف الرحلة</span><small>يدخل بباسورد الرحلة ويشوف التصاريح كاملة</small></span>
+        <span class="role-text"><span class="role-name">مشرف الرحلة</span></span>
         <span class="role-arrow" aria-hidden="true">‹</span>
       </button>
     </div>
