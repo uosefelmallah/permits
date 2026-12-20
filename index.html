@@ -90,6 +90,7 @@ button{cursor:pointer}
 .suggest button{display:block;width:100%;padding:13px 14px;background:none;border:0;border-bottom:1px solid #F0EADA;font:inherit;font-size:15.5px;font-weight:600;color:var(--ink);text-align:start;cursor:pointer}
 .suggest button:last-child{border-bottom:0}
 .suggest button:active{background:#F7F4EA}
+.suggest button .trip{display:block;margin-top:3px;font-size:12.5px;font-weight:600;color:var(--muted)}
 .suggest .none,.suggest .hint{padding:13px 14px;font-size:14px;font-weight:600;color:var(--muted)}
 .suggest .hint{color:#0F4A37}
 .search{position:relative;margin:-30px 20px 0}
@@ -191,13 +192,14 @@ button{cursor:pointer}
   </form>
   <div class="card" id="pil-link-note" hidden>
     <p class="label"></p>
+    <button class="btn" id="pil-open" type="button">المعتمر</button>
     <button class="btn btn--quiet" id="pil-super-door" type="button">دخول المشرف</button>
-    <p class="label" style="margin-top:10px;font-size:14px">لو انت المشرف، ادخل من هنا وشوف تصاريح الرحلات.</p>
   </div>
   <div class="card" id="pil-card" hidden>
     <div class="row"><span class="label">تصريحي</span><span class="badge ok" id="p-status">—</span></div>
     <div class="big-date" id="p-date"></div>
     <div class="label" id="p-time"></div>
+    <div class="label" id="p-trip" hidden></div>
     <div class="row perm"><span>رقم التصريح</span><b dir="ltr" id="p-no">—</b></div>
     <button class="btn" style="margin-top:14px" id="qr-btn">عرض رمز QR</button>
     <div class="count" id="p-count" hidden></div>
@@ -570,7 +572,7 @@ button{cursor:pointer}
     else if (has) { st.className = 'badge ok'; st.textContent = 'مؤكد'; }
     else { st.className = 'badge warn'; st.textContent = card.closed ? 'انتهت الزيارة' : 'لسه من غير تصريح'; }
     var when = card.visitAt || ownVisit();
-    $('#p-date').textContent = when ? fmtDate(when) : (card.tripDate ? arNum(card.tripDate) : '');
+    $('#p-date').textContent = when ? fmtDate(when) : (card.tripDate ? arDate(card.tripDate) : '');
     $('#p-time').textContent = has && card.slot ? fmtTime(card.slot) : (when ? fmtClock(when) : '');
     $('#p-no').textContent = has && card.permit_no ? card.permit_no : '—';
     var img = card.barcode && (card.barcode.img || card.barcode.image);
@@ -584,6 +586,11 @@ button{cursor:pointer}
       qr.classList.remove('show');
       $('#qr-btn').hidden = true;
     }
+    var tripLine = $('#p-trip');
+    if (tripLine) {
+      tripLine.hidden = !S.ambiguous;
+      tripLine.textContent = S.ambiguous ? ((S.tripTitle || '') + (S.section && S.section.title ? ' · ' + S.section.title : '')) : '';
+    }
     $('#pilgrim-form').hidden = true;
     $('#pil-card').hidden = false;
     paintCountdown(card);
@@ -595,6 +602,11 @@ button{cursor:pointer}
     $('#p-date').textContent = when ? fmtDate(when) : '';
     $('#p-time').textContent = when ? fmtClock(when) : '';
     $('#p-no').textContent = '—';
+    var tripLine2 = $('#p-trip');
+    if (tripLine2) {
+      tripLine2.hidden = !S.ambiguous;
+      tripLine2.textContent = S.ambiguous ? ((S.tripTitle || '') + (S.section && S.section.title ? ' · ' + S.section.title : '')) : '';
+    }
     var qr = $('#qr'); qr.innerHTML = '<div class="box">التصريح لسه مجاش</div>'; qr.classList.remove('show');
     $('#qr-btn').hidden = true;
     $('#pilgrim-form').hidden = true;
@@ -821,6 +833,51 @@ button{cursor:pointer}
     var q = $('#qr'); q.classList.toggle('show');
     this.textContent = q.classList.contains('show') ? 'إخفاء رمز QR' : 'عرض رمز QR';
   });
+  /* ==== no link on this phone: search every trip's roster ====
+     The names live in one public document; the permit itself still needs the
+     birth date, which is what opens the card. */
+  var ROSTER_URL = 'data/roster.json';
+  async function loadPublicRoster() {
+    if (S.publicRoster) return S.publicRoster;
+    var doc = null;
+    try { doc = await staticJson(ROSTER_URL); } catch (e) { doc = null; }
+    if (!doc || !Array.isArray(doc.trips)) return null;
+    /* the section times live apart from the names, so the roster stays names-only */
+    try {
+      var sched = await staticJson('data/schedule.json');
+      if (sched && Array.isArray(sched.sections)) {
+        doc.trips.forEach(function (t) {
+          (t.sections || []).forEach(function (sec) {
+            var hit = sched.sections.filter(function (x) { return x.trip === t.id && x.section === sec.key; })[0];
+            if (hit) { sec.visitAt = hit.visitAt || ''; sec.barcodeAt = hit.barcodeAt || ''; sec.closed = !!hit.closed; }
+          });
+        });
+      }
+    } catch (e) { /* times are optional; the card still opens */ }
+    S.publicRoster = doc;
+    var flat = [];
+    doc.trips.forEach(function (t) {
+      (t.sections || []).forEach(function (sec) {
+        (sec.people || []).forEach(function (p) {
+          flat.push({
+            name: p.name, n: p.n,
+            trip: t.id, tripTitle: t.title || '', tripDate: t.date || '',
+            section: sec.key, sectionTitle: sec.title || '',
+            visitAt: sec.visitAt || '', barcodeAt: sec.barcodeAt || '', closed: !!sec.closed
+          });
+        });
+      });
+    });
+    S.people = flat;
+    S.nameTrips = {};
+    flat.forEach(function (p) {
+      var k = nk(p.name);
+      S.nameTrips[k] = S.nameTrips[k] || {};
+      S.nameTrips[k][p.trip] = 1;
+    });
+    return doc;
+  }
+
   /* ==== the name field is a live search ====
      Type a part of the name, in any order, and the names from this trip's own
      roster appear underneath; tapping one carries straight on to the birth
@@ -850,11 +907,26 @@ button{cursor:pointer}
     }
     hits.slice(0, 8).forEach(function (p) {
       var b = document.createElement('button'); b.type = 'button';
-      b.textContent = p.name || '';
+      var line = document.createElement('span'); line.textContent = p.name || '';
+      b.appendChild(line);
+      var trips = (S.nameTrips && S.nameTrips[nk(p.name)]) ? Object.keys(S.nameTrips[nk(p.name)]) : [];
+      if (trips.length > 1 && p.tripTitle) {
+        var sub = document.createElement('span'); sub.className = 'trip';
+        sub.textContent = p.tripTitle + (p.sectionTitle ? ' · ' + p.sectionTitle : '');
+        b.appendChild(sub);
+      }
       b.addEventListener('click', function () {
         PIL_PICKED = p;
         $('#pil-name').value = p.name || '';
         box.innerHTML = '';
+        if (p.trip) {
+          S.person = p;
+          S.tripId = p.trip; S.tripTitle = p.tripTitle; S.tripDate = p.tripDate;
+          var found = (S.publicRoster ? S.publicRoster.trips.filter(function (t) { return t.id === p.trip; })[0] : null);
+          S.tripSections = (found && found.sections) ? found.sections : [];
+          S.section = { key: p.section, title: p.sectionTitle, visitAt: p.visitAt, barcodeAt: p.barcodeAt, closed: p.closed };
+          S.ambiguous = trips.length > 1;
+        }
         var hint = document.createElement('div'); hint.className = 'hint';
         hint.textContent = 'تمام. اختار تاريخ الميلاد عشان يفتح تصريحك.';
         box.appendChild(hint);
@@ -873,6 +945,19 @@ button{cursor:pointer}
     var q = arNorm(digitsAscii($('#pil-name').value));
     clearTimeout(PIL_DEBOUNCE);
     PIL_DEBOUNCE = setTimeout(function () { pilSuggest(q); }, 150);
+  });
+
+  /* No link on this phone? The pilgrim searches every trip by name, no key. */
+  var pilOpen = $('#pil-open');
+  if (pilOpen) pilOpen.addEventListener('click', async function () {
+    var note = $('#pil-link-note');
+    var form = $('#pilgrim-form');
+    var roster = await loadPublicRoster();
+    if (!roster) { setErr('#pil-err', 'تعذّر تحميل الأسماء. اتأكد من النت وجرّب تاني.'); return; }
+    if (note) note.hidden = true;
+    if (form) form.hidden = false;
+    setErr('#pil-err', '');
+    var n = $('#pil-name'); if (n) n.focus();
   });
 
   /* No link on this phone? The supervisor still has a way in from here. */
@@ -927,8 +1012,8 @@ button{cursor:pointer}
       if (note) {
         note.hidden = false;
         note.querySelector('.label').textContent = why === 'link-missing'
-          ? 'افتح اللينك اللي وصلك من المشرف عشان تشوف تصريحك.'
-          : 'تعذّر فتح اللينك، جرّب تحديث الصفحة.';
+          ? 'اكتب اسمك وتاريخ ميلادك عشان تشوف تصريحك، أو افتح اللينك اللي وصلك من المشرف.'
+          : 'تعذّر فتح اللينك. جرّب تحديث الصفحة، أو اكتب اسمك وتاريخ ميلادك.';
       }
     }
   })();

@@ -1,0 +1,61 @@
+{
+ "v": 1,
+ "sections": [
+  {
+   "trip": "t-13-12",
+   "section": "women",
+   "visitAt": null,
+   "barcodeAt": null,
+   "closed": true
+  },
+  {
+   "trip": "t-13-12",
+   "section": "men",
+   "visitAt": "2026-12-17T15:20:00+03:00",
+   "barcodeAt": "2026-12-17T10:50:00.000Z",
+   "closed": true
+  },
+  {
+   "trip": "t-14-12-batoul",
+   "section": "women",
+   "visitAt": "2026-12-17T08:00:00+03:00",
+   "barcodeAt": "2026-12-17T03:30:00.000Z",
+   "closed": true
+  },
+  {
+   "trip": "t-14-12-batoul",
+   "section": "men",
+   "visitAt": "2026-12-17T15:20:00+03:00",
+   "barcodeAt": "2026-12-17T10:50:00.000Z",
+   "closed": true
+  },
+  {
+   "trip": "t-20-12",
+   "section": "women",
+   "visitAt": "2026-12-22T08:00:00+03:00",
+   "barcodeAt": "2026-12-22T03:30:00.000Z",
+   "closed": false
+  },
+  {
+   "trip": "t-20-12",
+   "section": "men",
+   "visitAt": null,
+   "barcodeAt": null,
+   "closed": false
+  },
+  {
+   "trip": "t-21-12",
+   "section": "women",
+   "visitAt": null,
+   "barcodeAt": null,
+   "closed": false
+  },
+  {
+   "trip": "t-21-12",
+   "section": "men",
+   "visitAt": null,
+   "barcodeAt": null,
+   "closed": false
+  }
+ ]
+}

@@ -18,7 +18,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 
-const NAMES_ONLY_FILE = 'data/index.json';
+/* The one kind of file allowed to carry names, and nothing else: the sealed
+ * names index, and the public roster the bare-domain name search reads (it
+ * holds names, trips and sections only - no dates, no numbers). */
+const NAMES_ONLY_FILES = new Set(['data/index.json', 'data/roster.json']);
 const TEXT_EXT = /\.(json|js|mjs|cjs|html|css|md|txt|yml|yaml|gitignore|nojekyll|svg|xml)$|(^|\/)\.gitignore$|(^|\/)CNAME$|(^|\/)robots\.txt$/;
 
 const args = process.argv.slice(2);
@@ -91,7 +94,7 @@ for (const file of files) {
   }
   if (text.includes('\0')) continue;
 
-  if (file === NAMES_ONLY_FILE) {
+  if (NAMES_ONLY_FILES.has(file)) {
     /* Names are allowed here and nowhere else, and no digits may appear. */
     if (/\b(19|20)\d{2}-\d{2}-\d{2}\b/.test(text)) hits.push(file + ': a date in the names-only index');
     if (/\b\d{9,}\b/.test(text)) hits.push(file + ': a long number in the names-only index');
