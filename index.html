@@ -78,6 +78,28 @@ button{cursor:pointer}
 
 /* the visit line on a trip row: one line, never a clipped block */
 #trip-list .chip{display:inline-block;white-space:nowrap;font-size:12.5px;padding:4px 12px;margin-top:6px;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+
+/* ==== motion: transform and opacity only, and only when the phone allows it ==== */
+@media (prefers-reduced-motion: no-preference){
+  .screen.active{animation:scr-in .2s ease-out both}
+  .screen.active.rev{animation:scr-back .2s ease-out both}
+  @keyframes scr-in{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
+  @keyframes scr-back{from{opacity:0;transform:translateX(-18px)}to{opacity:1;transform:none}}
+  .choice,.btn,.item,.back{transition:transform .12s ease}
+  .choice:active,.btn:active,.item:active,.back:active{transform:scale(.975)}
+  #trip-list .choice,#permit-list .item{animation:row-in .22s ease-out both}
+  #permit-list.no-anim .item{animation:none}
+  @keyframes row-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  #permit-body img{animation:art-in .32s ease-out both}
+  #permit-body .row,#permit-body .empty{animation:art-in .26s ease-out both}
+  @keyframes art-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  #p-status,.badge{animation:art-in .22s ease-out both}
+  .skel{animation:skel-pulse .9s ease-in-out infinite alternate}
+  @keyframes skel-pulse{from{opacity:.35}to{opacity:.8}}
+}
+@media (prefers-reduced-motion: reduce){ *{animation:none !important;transition:none !important} }
+.skel{height:96px;border-radius:18px;background:#EFEADB;border:1px solid var(--line);opacity:.5}
+.skel.short{height:18px;margin:8px 0 0;border:0;background:#EFEADB}
 </style>
 </head>
 <body>
@@ -262,8 +284,22 @@ button{cursor:pointer}
   function nk(s) { return arNorm(s).replace(/\s+/g, ''); }
   async function sha256hex(s) { var b = await crypto.subtle.digest('SHA-256', enc.encode(s)); return Array.from(new Uint8Array(b)).map(function (x) { return x.toString(16).padStart(2, '0'); }).join(''); }
   function $(s) { return document.querySelector(s); }
-  function show(id) { document.querySelectorAll('.screen').forEach(function (el) { el.classList.toggle('active', el.id === id); }); window.scrollTo(0, 0); }
-  var S = { listScroll: null, trips: null, trip: null, tripKey: null, dataKey: null, section: null, person: null, tripId: '', tripTitle: '', tripDate: '', tripSections: [] };
+  var ORDER = ['s-home', 's-pilgrim', 's-pass', 's-trips', 's-gender', 's-permits', 's-permit'];
+  var lastId = 's-home';
+  function show(id) {
+    var back = ORDER.indexOf(id) >= 0 && ORDER.indexOf(lastId) >= 0 && ORDER.indexOf(id) < ORDER.indexOf(lastId);
+    document.querySelectorAll('.screen').forEach(function (el) {
+      el.classList.toggle('active', el.id === id);
+      el.classList.toggle('rev', back && el.id === id);
+    });
+    lastId = id;
+    window.scrollTo(0, 0);
+  }
+  function stagger(box, sel, cap) {
+    var rows = box.querySelectorAll(sel);
+    for (var i = 0; i < rows.length; i++) rows[i].style.animationDelay = Math.min(i, cap) * 35 + 'ms';
+  }
+  var S = { listScroll: null, listShown: false, trips: null, trip: null, tripKey: null, dataKey: null, section: null, person: null, tripId: '', tripTitle: '', tripDate: '', tripSections: [] };
 
   /* ==== supervisor: password opens the real trip table ==== */
   async function openTable(pw) {
@@ -311,6 +347,8 @@ button{cursor:pointer}
       s.textContent = bits.join(' • ');
       b.addEventListener('click', async function () {
         try {
+          $('#gender-trip').innerHTML = '<span class="skel short" style="display:block;width:60%"></span>';
+          show('s-gender');
           var payload = await openTrip(t);
           S.trip = payload; S.tripTitle = payload.title || ''; S.tripDate = payload.date || '';
           renderSections();
@@ -319,6 +357,7 @@ button{cursor:pointer}
       });
       box.appendChild(b);
     });
+    stagger(box, '.choice', 8);
   }
   function renderSections() {
     $('#gender-trip').textContent = arNum(S.tripTitle) + (S.tripDate ? ' · ' + arDate(S.tripDate) : '');
@@ -329,7 +368,7 @@ button{cursor:pointer}
       var all = sec.permits || [];
       var withP = all.filter(function (p) { return p.hasPermit; }).length;
       s.textContent = arNum(all.length) + ' اسم · ' + (withP ? arNum(withP) + ' تصريح' : 'لسه من غير تصاريح') + (sec.closed ? ' · اكتملت الزيارة' : '');
-      btn.onclick = function () { S.section = sec; $('#permits-sub').textContent = arNum(S.tripTitle) + ' · ' + (sec.title || btn.dataset.gender); $('#q').value = ''; renderPermits(); show('s-permits'); };
+      btn.onclick = function () { S.section = sec; S.listShown = false; $('#permits-sub').textContent = arNum(S.tripTitle) + ' · ' + (sec.title || btn.dataset.gender); $('#q').value = ''; renderPermits(); show('s-permits'); };
     });
   }
   function statusOf(p, sec) {
@@ -343,6 +382,8 @@ button{cursor:pointer}
     var rows = all.filter(function (p) { return !q || arNorm(p.name).indexOf(q) >= 0 || String(p.permit_no || '').indexOf(q) >= 0; });
     $('#count').textContent = arNum(rows.length) + ' من ' + arNum(all.length) + ' اسم';
     var list = $('#permit-list'); list.innerHTML = '';
+    var fresh = !S.listShown; S.listShown = true;
+    list.classList.toggle('no-anim', !fresh);
     if (!rows.length) { var e = document.createElement('div'); e.className = 'empty'; e.textContent = 'لا توجد نتائج'; list.appendChild(e); return; }
     rows.forEach(function (p) {
       var it = document.createElement('div'); it.className = 'item';
@@ -361,6 +402,7 @@ button{cursor:pointer}
       it.addEventListener('click', function () { openPermit(p, sec); });
       list.appendChild(it);
     });
+    if (fresh) stagger(list, '.item', 8);
   }
 
   /* ==== pilgrim: the link says the trip, the name + birth date open the card ==== */
@@ -506,14 +548,16 @@ button{cursor:pointer}
     if (!pw) return;
     setErr('#pass-err', '');
     var btn = $('#pass-form button[type=submit]'); btn.disabled = true; btn.textContent = 'بنجهّز الرحلات...';
+    var tl = $('#trip-list');
+    if (tl) { tl.innerHTML = '<div class="label">الرحلات المتاحة</div><div class="skel"></div><div class="skel"></div><div class="skel"></div>'; show('s-trips'); }
     try {
       var trips = await openTable(pw);
-      if (!trips) { setErr('#pass-err', 'كلمة المرور غير صحيحة، حاول مرة أخرى'); return; }
+      if (!trips) { show('s-pass'); setErr('#pass-err', 'كلمة المرور غير صحيحة، حاول مرة أخرى'); return; }
       S.trips = trips;
       $('#pw').value = '';
       renderTrips(); show('s-trips');
     } catch (err) {
-      setErr('#pass-err', 'تعذّر فتح التصاريح. اتأكد من النت وجرّب تاني.');
+      show('s-pass'); setErr('#pass-err', 'تعذّر فتح التصاريح. اتأكد من النت وجرّب تاني.');
     } finally { btn.disabled = false; btn.textContent = 'دخول'; }
   });
   $('#q').addEventListener('input', renderPermits);
