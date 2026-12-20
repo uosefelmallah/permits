@@ -38,6 +38,23 @@
   .trip span{font-size:12.5px;color:#5f6d66}
   .who{font-size:12.5px;color:#5f6d66;margin:0 0 8px}
   .who b{color:#12251d}
+  /* ---------- the complete permits: the card the pilgrim sees ---------- */
+  .plist{display:grid;gap:8px;margin-top:12px;max-height:540px;overflow:auto;padding-inline-end:2px}
+  .prow{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;text-align:right;
+    border:1.5px solid #e6dfd0;background:#fffdf8;border-radius:12px;padding:10px 12px;font:inherit;cursor:pointer}
+  .prow:active{background:#f2f7f3}
+  .prow .pname{font-size:15px;font-weight:700;color:#12251d}
+  .prow .pnum{font-size:12px;color:#5f6d66;margin-inline-start:6px;font-variant-numeric:tabular-nums}
+  .prow .pchip{font-size:11.5px;font-weight:700;border-radius:999px;padding:3px 9px;white-space:nowrap}
+  .prow .pchip--ok{color:#0b5a3f;background:#e8f6ee;border:1px solid #bfe3ce}
+  .prow .pchip--none{color:#8a4b00;background:#fdf3d6;border:1px solid #ecd9a5}
+  .prow .pchip--wait{color:#5f6d66;background:#f1f3f0;border:1px solid #e0e4dd}
+  .pgroup{font-size:12.5px;font-weight:700;color:#5f6d66;margin:14px 0 2px}
+  #psearch{width:100%;padding:11px 13px;font-size:15px;border-radius:11px;border:1.5px solid #e0d9c9;
+    background:#fffdf8;color:#12251d;margin-top:10px}
+  #permit-sheet{position:fixed;inset:0;z-index:60;overflow:auto;-webkit-overflow-scrolling:touch}
+  #permit-sheet[hidden]{display:none}
+  #permit-sheet .sheet-bar{position:sticky;top:0;background:var(--paper);z-index:2}
 </style>
 </head>
 <body class="v2">
@@ -80,6 +97,14 @@
     <div id="rows" class="rows"></div>
   </section>
 
+  <!-- 4b. every permit, whole -->
+  <section class="card" id="permits-card" hidden>
+    <h2>التصاريح كاملة</h2>
+    <p class="who">دوس على أي اسم، يفتح تصريحه كامل زي ما المعتمر بيشوفه.</p>
+    <input id="psearch" type="search" placeholder="ابحث بالاسم" autocomplete="off">
+    <div id="plist" class="plist"></div>
+  </section>
+
   <!-- 5. publish -->
   <section class="card" id="publish-card" hidden>
     <h2>النشر</h2>
@@ -88,6 +113,15 @@
     <p id="publish-msg" class="msg" role="status" aria-live="polite"></p>
   </section>
 </main>
+
+<!-- the permit, whole: name, number, visit date and time, the barcode -->
+<section id="permit-sheet" class="sheet-screen" hidden>
+  <div class="sheet-bar">
+    <button class="back" id="sheet-close" type="button">‹ رجوع</button>
+    <span class="sheet-brand">التصريح كامل</span>
+  </div>
+  <div class="pass-wrap" id="permit-body"></div>
+</section>
 
 <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
@@ -365,8 +399,12 @@
         (sec.permits || []).forEach(function (p) {
           S.people.push({
             section: sec.key, sectionTitle: sec.title || SECTION_TITLES[sec.key] || '',
+            sectionClosed: !!sec.closed, sectionBarcodeAt: sec.barcodeAt || '',
             n: p.n, name: p.name, dob: p.dob,
-            hasPermit: !!p.hasPermit, slot: p.slot || '', permit_no: p.permit_no || '', barcode: p.barcode || null
+            visitDate: p.visitDate || '', tripDate: payload.date || '', tripTitle: payload.title || '',
+            hasPermit: !!p.hasPermit, noBooking: !!p.noBooking, noBookingReason: p.noBookingReason || '',
+            pending: !!p.pending, permitName: p.permitName || '',
+            slot: p.slot || '', permit_no: p.permit_no || '', note: p.note || '', barcode: p.barcode || null
           });
         });
       });
@@ -375,6 +413,9 @@
         S.people.length + ' اسم — ' + S.people.filter(hasPermitArtifact).length + ' عندهم تصريح';
       document.getElementById('upload-card').hidden = false;
       document.getElementById('publish-card').hidden = false;
+      document.getElementById('permits-card').hidden = false;
+      document.getElementById('psearch').value = '';
+      renderPermits();
       rows = [];
       paintRows();
       msg('trips-msg', '');
@@ -382,6 +423,140 @@
     } catch (e) {
       msg('trips-msg', 'تعذّر فتح التصاريح. اتأكد من النت وجرّب تاني.', true);
     }
+  }
+
+  /* ---------- every permit, whole: the same card the pilgrim sees ---------- */
+
+  function mk(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  }
+  function arNum(n) {
+    var map = ['\u0660', '\u0661', '\u0662', '\u0663', '\u0664', '\u0665', '\u0666', '\u0667', '\u0668', '\u0669'];
+    return String(n == null ? '' : n).replace(/[0-9]/g, function (d) { return map[+d]; });
+  }
+
+  function permitStatus(p) {
+    if (p.permit_no || p.barcode) return { text: p.permit_no ? 'تصريح ' + p.permit_no : 'تصريح', cls: 'pchip--ok' };
+    if (p.noBooking) return { text: 'ليس لديهم تصريح', cls: 'pchip--none' };
+    if (p.sectionClosed) return { text: 'اكتملت الزيارة', cls: 'pchip--wait' };
+    return { text: 'لسه من غير تصريح', cls: 'pchip--wait' };
+  }
+
+  function renderPermits() {
+    var box = document.getElementById('plist');
+    if (!box) return;
+    box.textContent = '';
+    var field = document.getElementById('psearch');
+    var q = field ? (field.value || '').trim() : '';
+    var nq = q ? nk(q) : '';
+    var shown = 0;
+    ['women', 'men'].forEach(function (key) {
+      var group = S.people.filter(function (p) { return p.section === key; });
+      if (!group.length) return;
+      var hits = nq ? group.filter(function (p) { return nk(p.name).indexOf(nq) !== -1; }) : group;
+      if (!hits.length) return;
+      box.appendChild(mk('p', 'pgroup', (SECTION_TITLES[key] || key) + ' — ' + arNum(hits.length) + ' اسم'));
+      hits.forEach(function (p) {
+        var st = permitStatus(p);
+        var row = mk('button', 'prow');
+        row.type = 'button';
+        var left = mk('span', 'pname', p.name || '');
+        if (p.n != null) left.appendChild(mk('span', 'pnum', arNum(p.n)));
+        row.appendChild(left);
+        row.appendChild(mk('span', 'pchip ' + st.cls, st.text));
+        row.addEventListener('click', function () { openPermit(p); });
+        box.appendChild(row);
+        shown++;
+      });
+    });
+    if (!shown) box.appendChild(mk('p', 'who', 'مفيش اسم مطابق.'));
+  }
+
+  function passField(label, value, cls) {
+    var box = mk('div', 'pass-field');
+    box.appendChild(mk('span', 'pass-label', label));
+    box.appendChild(mk('span', cls || 'pass-value', value));
+    return box;
+  }
+
+  /* The permit card, whole: name, permit number, visit date and time, the
+     barcode itself. Same markup the pilgrim's card uses, so it reads the same. */
+  function permitCard(p) {
+    var wrap = mk('article', 'pass');
+    var top = mk('div', 'pass-top');
+    top.appendChild(mk('span', 'pass-brand', 'Athar-Rawda'));
+    top.appendChild(mk('span', 'pass-kind', 'تصريح الروضة'));
+    wrap.appendChild(top);
+
+    var head = mk('div', 'pass-head');
+    head.appendChild(mk('h2', 'pass-title', p.tripTitle || 'تصريح'));
+    var vd = p.visitDate || p.tripDate || '';
+    var sub = [];
+    if (vd) sub.push(vd);
+    if (p.sectionTitle) sub.push(p.sectionTitle);
+    if (p.sectionClosed) sub.push('اكتملت الزيارة');
+    if (sub.length) head.appendChild(mk('p', 'pass-sub', sub.join(' • ')));
+    wrap.appendChild(head);
+    wrap.appendChild(mk('div', 'pass-perf'));
+
+    var img = p.barcode && (p.barcode.img || p.barcode.image);
+    if (img) {
+      var shot = mk('div', 'pass-shot');
+      var im = mk('img');
+      im.src = img;
+      im.alt = 'تصريح ' + (p.name || '');
+      im.loading = 'lazy';
+      im.decoding = 'async';
+      shot.appendChild(im);
+      wrap.appendChild(shot);
+    } else if (p.noBooking) {
+      var none = mk('div', 'pass-done pass-done--none');
+      none.appendChild(mk('strong', null, 'ليس لديهم تصريح'));
+      none.appendChild(mk('span', 'pass-done-label', 'السبب'));
+      none.appendChild(mk('span', 'pass-done-why', p.noBookingReason || ''));
+      wrap.appendChild(none);
+    } else {
+      var wait = mk('div', 'pass-done');
+      wait.appendChild(mk('strong', null, 'لسه من غير تصريح'));
+      wait.appendChild(mk('span', null, p.sectionClosed
+        ? 'القسم مقفول، والتصريح مش منشور.'
+        : 'الاسم في الكشف، والتصريح لسه مجاش.'));
+      wrap.appendChild(wait);
+    }
+    wrap.appendChild(mk('div', 'pass-perf'));
+
+    var foot = mk('div', 'pass-foot');
+    var nameBox = mk('div', 'pass-field pass-field--name');
+    nameBox.appendChild(mk('span', 'pass-label', 'الاسم'));
+    nameBox.appendChild(mk('span', 'pass-name', p.name || ''));
+    foot.appendChild(nameBox);
+    if (vd) foot.appendChild(passField('تاريخ الزيارة', vd));
+    if (p.permit_no) foot.appendChild(passField('رقم التصريح', p.permit_no, 'pass-value pass-no'));
+    if (p.slot) foot.appendChild(passField('ميعاد الزيارة', p.slot));
+    if (p.dob) foot.appendChild(passField('تاريخ الميلاد', p.dob));
+    if (p.pending && p.permitName) foot.appendChild(passField('الاسم على التصريح', p.permitName));
+    if (p.sectionTitle) foot.appendChild(passField('المجموعة', p.sectionTitle));
+    if (p.note) foot.appendChild(passField('ملاحظة', p.note));
+    wrap.appendChild(foot);
+    return wrap;
+  }
+
+  function openPermit(p) {
+    var body = document.getElementById('permit-body');
+    body.textContent = '';
+    body.appendChild(permitCard(p));
+    var sheet = document.getElementById('permit-sheet');
+    sheet.hidden = false;
+    sheet.scrollTop = 0;
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closePermit() {
+    document.getElementById('permit-sheet').hidden = true;
+    document.body.style.overflow = '';
   }
 
   /* ---------- reading a permit image ---------- */
@@ -785,12 +960,18 @@
   /* The page's own steps, exposed so a headless run can drive the same code
      path the supervisor drives by hand: sign in, open the trips, pick one,
      fill the rows, publish. Nothing here is reachable without the password. */
+  var psearch = document.getElementById('psearch');
+  if (psearch) psearch.addEventListener('input', renderPermits);
+  var sheetClose = document.getElementById('sheet-close');
+  if (sheetClose) sheetClose.addEventListener('click', closePermit);
+
   window.__admin = {
     arNorm: arNorm, nk: nk, sha256hex: sha256hex, encryptWith: encryptWith,
     parseQr: PR.parseQr, nameFromOcr: PR.nameFromOcr, reader: PR,
     state: S, rows: function () { return rows; }, readImage: readImage,
     signIn: signIn, openTrips: openTrips, chooseTrip: chooseTrip, publish: publish,
-    bestPerson: bestPerson, paintRows: paintRows
+    bestPerson: bestPerson, paintRows: paintRows,
+    renderPermits: renderPermits, openPermit: openPermit, permitCard: permitCard, closePermit: closePermit
   };
 })();
 </script>
