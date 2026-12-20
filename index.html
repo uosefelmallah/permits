@@ -108,6 +108,15 @@ button{cursor:pointer}
 .count .count-label{display:block;font-size:14px;font-weight:700;color:var(--warn)}
 .count .count-val{display:block;margin-top:6px;font-size:30px;font-weight:800;color:var(--green-d);font-variant-numeric:tabular-nums;letter-spacing:.02em}
 .count .count-at{display:block;margin-top:4px;font-size:12.5px;color:var(--muted)}
+
+.count{margin-top:14px;padding:14px 12px;border-radius:16px;background:#EAF3EE;border:1px solid #D5E3DB;text-align:center}
+.count-lead{margin:0;font-size:14px;font-weight:700;color:#1F5D4A}
+.count-label{margin:2px 0 10px;font-size:13px;color:var(--muted)}
+.count-units{display:flex;gap:8px;justify-content:center}
+.cu{flex:1 1 0;background:#fff;border:1px solid #D5E3DB;border-radius:12px;padding:8px 4px}
+.cu b{display:block;font-size:24px;font-weight:800;color:#123F33;font-variant-numeric:tabular-nums}
+.cu span{display:block;margin-top:2px;font-size:12px;color:#4D6B5F}
+.count-at{display:block;margin:8px 0 0;font-size:12px;color:var(--muted)}
 </style>
 </head>
 <body>
@@ -528,23 +537,26 @@ button{cursor:pointer}
     var box = $('#p-count'); if (!box) return;
     if (ticker) { clearInterval(ticker); ticker = null; }
     var target = unlockInstant(card);
-    if (!target) { box.hidden = true; return; }
-    if (target - Date.now() <= 0) { box.hidden = true; return; }
+    if (!target || target - Date.now() <= 0) { box.hidden = true; return; }
     box.hidden = false;
-    box.innerHTML = '<span class="count-label">الباركود يظهر بعد</span><span class="count-val" id="p-count-val"></span>' +
-                    '<span class="count-at" id="p-count-at"></span>';
-    var val = $('#p-count-val');
-    var at = $('#p-count-at');
-    at.textContent = 'يفتح ' + fmtDate(new Date(target).toISOString()) + ' · ' + fmtClock(new Date(target).toISOString()) + ' بتوقيت المدينة';
+    box.innerHTML = '<p class="count-lead">الباركود هيظهر</p><p class="count-label">متبقي</p>' +
+      '<div class="count-units">' +
+      '<div class="cu"><b id="cu-d">٠</b><span>يوم</span></div>' +
+      '<div class="cu"><b id="cu-h">٠</b><span>ساعة</span></div>' +
+      '<div class="cu"><b id="cu-m">٠</b><span>دقيقة</span></div>' +
+      '<div class="cu"><b id="cu-s">٠</b><span>ثانية</span></div>' +
+      '</div><p class="count-at">يفتح ' + fmtDate(new Date(target).toISOString()) + ' · ' + fmtClock(new Date(target).toISOString()) + ' بتوقيت المدينة</p>';
+    var dEl = $('#cu-d'), hEl = $('#cu-h'), mEl = $('#cu-m'), sEl = $('#cu-s');
     function step() {
       var left = target - Date.now();
       if (left <= 0) {
-        clearInterval(ticker); ticker = null;
-        box.hidden = true;
-        onUnlock(card);
-        return;
+        clearInterval(ticker); ticker = null; box.hidden = true; onUnlock(card); return;
       }
-      val.textContent = remainText(left);
+      var sec = Math.floor(left / 1000);
+      dEl.textContent = arNum(Math.floor(sec / 86400));
+      hEl.textContent = arNum(Math.floor((sec % 86400) / 3600));
+      mEl.textContent = arNum(two(Math.floor((sec % 3600) / 60)));
+      sEl.textContent = arNum(two(sec % 60));
     }
     step();
     ticker = setInterval(step, 1000);
