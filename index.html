@@ -732,7 +732,12 @@ button{cursor:pointer}
     if (!img) {
       x.fillStyle = '#EEF4F1'; roundRectPath(x, 100, y, W - 200, 150, 24); x.fill();
       x.fillStyle = '#1F5D4A'; x.font = '700 32px Tajawal, system-ui, sans-serif'; x.textAlign = 'center';
-      x.fillText(target && target - Date.now() > 0 ? 'الباركود هيظهر في ميعاده' : 'الباركود مش متاح', W / 2, y + 70);
+      if (card.noBooking) {
+        x.fillText('تواصل مع المشرف للحصول على تصريح', W / 2, y + 62);
+        x.fillText('لزيارة الروضة الشريفة', W / 2, y + 106);
+      } else {
+        x.fillText(target && target - Date.now() > 0 ? 'الباركود هيظهر في ميعاده' : 'الباركود مش متاح', W / 2, y + 70);
+      }
       if (target && target - Date.now() > 0) {
         x.fillStyle = '#4D6158'; x.font = '600 26px Tajawal, system-ui, sans-serif';
         x.fillText(fmtDate(new Date(target).toISOString()) + ' · ' + fmtClock(new Date(target).toISOString()) + ' بتوقيت المدينة', W / 2, y + 112);
