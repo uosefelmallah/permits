@@ -43,7 +43,6 @@ button{cursor:pointer}
 .btn{height:56px;border:0;border-radius:16px;background:var(--green);color:#fff;font-size:18px;font-weight:800;width:100%}
 .btn.gold{background:linear-gradient(135deg,var(--gold-l),var(--gold));color:var(--ink)}
 .back-link{background:none;border:0;padding:0 0 12px;font:inherit;font-size:14px;font-weight:700;color:var(--green);cursor:pointer}
-.card-note{margin-top:14px;padding:14px 16px;border-radius:16px;background:#EDF3EE;border:1px solid #D5E3DB;color:#0F4A37;font-size:15px;font-weight:700;line-height:1.7;text-align:center}
 .btn--quiet{margin-top:16px;background:#fff;color:var(--green);border:1.5px solid var(--green);box-shadow:none}
 .btn--quiet:active{background:#F1F6F3}
 .input{width:100%;height:56px;padding:0 16px;border:1.5px solid #CFC7AB;border-radius:14px;background:#FCFBF6;color:var(--ink);font-size:18px}
@@ -61,6 +60,9 @@ button{cursor:pointer}
 .big-date{margin-top:12px;font-size:24px;font-weight:800}
 .perm{margin-top:12px;padding-top:12px;border-top:1px dashed #D9D2BE;font-size:14px;color:var(--muted)}
 .perm b{color:var(--ink);letter-spacing:.5px}
+.qr{display:none;margin-top:14px;text-align:center}
+.qr.show{display:block}
+.qr .box{width:200px;height:200px;margin:0 auto;border:2px dashed var(--gold);border-radius:16px;display:flex;align-items:center;justify-content:center;color:var(--muted);padding:12px}
 .info{margin:16px 20px 0;display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:18px;background:#fff;border:1px solid var(--line)}
 .info .ico{width:48px;height:48px;border-radius:14px}
 .info b{display:block;font-size:16px;font-weight:800}
@@ -133,10 +135,18 @@ button{cursor:pointer}
 .remember{display:flex;align-items:center;gap:10px;font-size:15px;color:var(--muted);font-weight:700}
 .remember input{width:22px;height:22px;accent-color:var(--green)}
 .linkbtn{background:none;border:0;color:var(--muted);font-size:14px;text-decoration:underline;padding:12px 0 0;width:100%}
-.count .count .count-val{display:block;margin-top:6px;font-size:30px;font-weight:800;color:var(--green-d);font-variant-numeric:tabular-nums;letter-spacing:.02em}
-.count 
+.count{margin-top:14px;padding:14px;border-radius:16px;background:var(--gold-bg);text-align:center}
+.count .count-label{display:block;font-size:14px;font-weight:700;color:var(--warn)}
+.count .count-val{display:block;margin-top:6px;font-size:30px;font-weight:800;color:var(--green-d);font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.count .count-at{display:block;margin-top:4px;font-size:12.5px;color:var(--muted)}
+
 .count{margin-top:14px;padding:14px 12px;border-radius:16px;background:#EAF3EE;border:1px solid #D5E3DB;text-align:center}
+.count-lead{margin:0;font-size:14px;font-weight:700;color:#1F5D4A}
 .count-label{margin:2px 0 10px;font-size:13px;color:var(--muted)}
+.count-units{display:flex;gap:8px;justify-content:center}
+.cu{flex:1 1 0;background:#fff;border:1px solid #D5E3DB;border-radius:12px;padding:8px 4px}
+.cu b{display:block;font-size:24px;font-weight:800;color:#123F33;font-variant-numeric:tabular-nums}
+.cu span{display:block;margin-top:2px;font-size:12px;color:#4D6B5F}
 .count-at{display:block;margin:8px 0 0;font-size:12px;color:var(--muted)}
 </style>
 </head>
@@ -191,9 +201,11 @@ button{cursor:pointer}
     <div class="big-date" id="p-date"></div>
     <div class="label" id="p-time"></div>
     <div class="label" id="p-trip" hidden></div>
-    <div class="card-note" id="p-note" hidden></div>
     <div class="row perm"><span>رقم التصريح</span><b dir="ltr" id="p-no">—</b></div>
-    <button class="btn" style="margin-top:18px" id="pil-save" type="button">تحميل التصريح</button>
+    <button class="btn" style="margin-top:14px" id="qr-btn">عرض رمز QR</button>
+    <button class="btn btn--quiet" id="pil-save" type="button">تحميل التصريح</button>
+    <div class="count" id="p-count" hidden></div>
+    <div class="qr" id="qr"></div>
   </div>
   <div class="note" id="pilgrim-note">يُرجى الوصول قبل موعدك بـ ٣٠ دقيقة وإظهار رمز QR عند البوابة.</div>
 </section>
@@ -451,6 +463,31 @@ button{cursor:pointer}
     if (p.hasPermit) return { cls: 'ok', text: 'مؤكد' };
     return { cls: 'warn', text: sec && sec.closed ? 'بدون تصريح' : 'لسه من غير تصريح' };
   }
+  /* ==== the countdown chip, the same one the supervisor's rows carry ====
+     Live, ticking, tight to the name; it turns into «دلوقتي» the moment the
+     barcode is due. */
+  var CHIP_ITEMS = [], CHIP_TIMER = null;
+  function humanRemaining(ms) {
+    var total = Math.max(0, Math.floor(ms / 1000));
+    var d = Math.floor(total / 86400), h = Math.floor((total % 86400) / 3600), m = Math.floor((total % 3600) / 60), s = total % 60;
+    return (d ? arNum(d) + ' يوم ' : '') + arNum(two(h)) + ':' + arNum(two(m)) + ':' + arNum(two(s));
+  }
+  function paintChip(item) {
+    var left = item.target - Date.now();
+    item.val.textContent = left > 0 ? humanRemaining(left) : 'دلوقتي';
+    return left <= 0;
+  }
+  function chipCountdown(barcodeAt) {
+    var chip = document.createElement('span'); chip.className = 'pending-chip chip--count';
+    chip.appendChild(document.createTextNode('الباركود بعد '));
+    var val = document.createElement('b'); val.textContent = '—';
+    chip.appendChild(val);
+    var item = { target: new Date(barcodeAt).getTime(), val: val };
+    paintChip(item);
+    CHIP_ITEMS.push(item);
+    if (!CHIP_TIMER) CHIP_TIMER = setInterval(function () { CHIP_ITEMS.forEach(paintChip); }, 1000);
+    return chip;
+  }
   function statChip(label, value, gold) {
     var c = document.createElement('span'); c.className = 'stat' + (gold ? ' stat--gold' : '');
     var b = document.createElement('b'); b.textContent = arNum(value);
@@ -473,7 +510,8 @@ button{cursor:pointer}
     if (p.noBooking) { var a = document.createElement('span'); a.className = 'pending-chip chip--none'; a.textContent = 'بدون تصريح'; return a; }
     if (p.notBooked) { var nb = document.createElement('span'); nb.className = 'pending-chip chip--none'; nb.textContent = 'لسه الحجز ما تمش'; return nb; }
     if (!p.hasPermit) {
-      var c = document.createElement('span'); c.className = 'pending-chip'; c.textContent = 'لسه من غير تصريح'; return c;
+      if (sec && sec.barcodeAt && new Date(sec.barcodeAt).getTime() > Date.now()) return chipCountdown(sec.barcodeAt);
+      var c = document.createElement('span'); c.className = 'pending-chip'; c.textContent = 'مؤكد ومستني الباركود'; return c;
     }
     return null;
   }
@@ -481,6 +519,7 @@ button{cursor:pointer}
     var sec = S.section, all = (sec && sec.permits) || [], q = arNorm($('#q').value);
     var rows = all.filter(function (p) { return !q || arNorm(p.name).indexOf(q) >= 0 || String(p.permit_no || '').indexOf(q) >= 0; });
     paintStats(all, sec);
+    CHIP_ITEMS.length = 0;
     var list = $('#permit-list'); list.innerHTML = '';
     var fresh = !S.listShown; S.listShown = true;
     list.classList.toggle('no-anim', !fresh);
@@ -561,23 +600,64 @@ button{cursor:pointer}
     $('#p-date').textContent = when ? fmtDate(when) : (card.tripDate ? arDate(card.tripDate) : '');
     $('#p-time').textContent = has && card.slot ? fmtTime(card.slot) : (when ? fmtClock(when) : '');
     $('#p-no').textContent = has && card.permit_no ? card.permit_no : '—';
-    /* no barcode and no countdown anywhere: the card is the name, the number,
-       the visit date and time, and the way out */
+    var img = card.barcode && (card.barcode.img || card.barcode.image);
+    var target = unlockInstant(card);
+    var locked = !!(target && target - Date.now() > 0);
+    var qr = $('#qr');
+    qr.innerHTML = '';
+    if (card.noBooking) {
+      /* no permit at all: the countdown block itself carries the sentence, in
+         the same place and the same design, with no barcode and no timer */
+      qr.innerHTML = '';
+      qr.classList.remove('show');
+      $('#qr-btn').hidden = true;
+      if (ticker) { clearInterval(ticker); ticker = null; }
+      var cb = $('#p-count');
+      if (cb) {
+        cb.hidden = false;
+        cb.innerHTML = '<p class="count-lead">تواصل مع المشرف للحصول على تصريح لزيارة الروضة الشريفة</p>';
+      }
+      var tl0 = $('#p-trip');
+      if (tl0) {
+        tl0.hidden = !S.ambiguous;
+        tl0.textContent = S.ambiguous ? ((S.tripTitle || '') + (S.section && S.section.title ? ' · ' + S.section.title : '')) : '';
+      }
+      $('#pilgrim-form').hidden = true;
+      $('#pil-card').hidden = false;
+      try { history.pushState({ screen: 's-pilgrim', card: true }, '', location.href); } catch (e2) {}
+      return;
+    }
+    if (card.notBooked || card.closed || (S.section && S.section.closed)) {
+      /* a finished trip, or a booking that never happened: there is no barcode
+         and nothing to wait for, so nothing is shown in its place */
+      var btnN = $('#qr-btn'); if (btnN) btnN.hidden = true;
+      if (ticker) { clearInterval(ticker); ticker = null; }
+      var cbN = $('#p-count'); if (cbN) { cbN.hidden = true; cbN.innerHTML = ''; }
+      var tlN = $('#p-trip');
+      if (tlN) {
+        tlN.hidden = !S.ambiguous;
+        tlN.textContent = S.ambiguous ? ((S.tripTitle || '') + (S.section && S.section.title ? ' · ' + S.section.title : '')) : '';
+      }
+      $('#pilgrim-form').hidden = true;
+      $('#pil-card').hidden = false;
+      try { history.pushState({ screen: 's-pilgrim', card: true }, '', location.href); } catch (e4) {}
+      return;
+    }
+    if (img && !locked) { showBarcode(img); }
+    else {
+      qr.innerHTML = '<div class="box">' + (locked ? 'الباركود هيظهر في ميعاده' : (has ? 'الباركود مش متاح' : 'التصريح لسه مجاش')) + '</div>';
+      qr.classList.remove('show');
+      $('#qr-btn').hidden = true;
+    }
     var tripLine = $('#p-trip');
     if (tripLine) {
       tripLine.hidden = !S.ambiguous;
       tripLine.textContent = S.ambiguous ? ((S.tripTitle || '') + (S.section && S.section.title ? ' · ' + S.section.title : '')) : '';
     }
-    if (card.noBooking) {
-      var note = $('#p-note');
-      if (note) { note.hidden = false; note.textContent = 'تواصل مع المشرف للحصول على تصريح لزيارة الروضة الشريفة'; }
-    } else {
-      var note2 = $('#p-note');
-      if (note2) { note2.hidden = true; note2.textContent = ''; }
-    }
     $('#pilgrim-form').hidden = true;
     $('#pil-card').hidden = false;
     try { history.pushState({ screen: 's-pilgrim', card: true }, '', location.href); } catch (e3) {}
+    paintCountdown(card);
   }
   function renderWaitingCard(person) {
     S.card = { name: person.name, hasPermit: false, tripTitle: S.tripTitle, tripDate: S.tripDate, sectionTitle: S.section && S.section.title, visitAt: ownVisit() };
@@ -592,9 +672,11 @@ button{cursor:pointer}
       tripLine2.hidden = !S.ambiguous;
       tripLine2.textContent = S.ambiguous ? ((S.tripTitle || '') + (S.section && S.section.title ? ' · ' + S.section.title : '')) : '';
     }
-    var note3 = $('#p-note'); if (note3) { note3.hidden = true; note3.textContent = ''; }
+    var qr = $('#qr'); qr.innerHTML = '<div class="box">التصريح لسه مجاش</div>'; qr.classList.remove('show');
+    $('#qr-btn').hidden = true;
     $('#pilgrim-form').hidden = true;
     $('#pil-card').hidden = false;
+    paintCountdown({ visitAt: when });
   }
   /* ==== تحميل التصريح: a PNG of the card, drawn from what he sees ====
      A picture is the one thing that saves and opens on both an iPhone and an
@@ -659,11 +741,36 @@ button{cursor:pointer}
       y += 118;
     });
 
-    if (card.noBooking) {
-      x.fillStyle = '#EDF3EE'; roundRectPath(x, 100, y, W - 200, 150, 24); x.fill();
-      x.fillStyle = '#0F4A37'; x.font = '700 32px Tajawal, system-ui, sans-serif'; x.textAlign = 'center';
+    /* the QR when it is out, otherwise the hour it comes out */
+    var img = (card.notBooked || card.closed) ? null : (card.barcode && (card.barcode.img || card.barcode.image));
+    var target = (card.notBooked || card.closed) ? null : unlockInstant(card);
+    if (img) {
+      var shot = await loadImage(img);
+      if (shot) {
+        var maxW = W - 220, maxH = 430;
+        var sc = Math.min(maxW / shot.width, maxH / shot.height);
+        var dw = shot.width * sc, dh = shot.height * sc;
+        x.drawImage(shot, (W - dw) / 2, y + 10, dw, dh);
+        y += dh + 30;
+      } else {
+        img = null;
+      }
+    }
+    if (!img && card.noBooking) {
+      x.fillStyle = '#EEF4F1'; roundRectPath(x, 100, y, W - 200, 150, 24); x.fill();
+      x.fillStyle = '#1F5D4A'; x.font = '700 32px Tajawal, system-ui, sans-serif'; x.textAlign = 'center';
       x.fillText('تواصل مع المشرف للحصول على تصريح', W / 2, y + 62);
       x.fillText('لزيارة الروضة الشريفة', W / 2, y + 106);
+      x.textAlign = 'right';
+      y += 190;
+    } else if (!img && !card.notBooked && !card.closed) {
+      x.fillStyle = '#EEF4F1'; roundRectPath(x, 100, y, W - 200, 150, 24); x.fill();
+      x.fillStyle = '#1F5D4A'; x.font = '700 32px Tajawal, system-ui, sans-serif'; x.textAlign = 'center';
+      x.fillText(target && target - Date.now() > 0 ? 'الباركود هيظهر في ميعاده' : 'الباركود مش متاح', W / 2, y + 70);
+      if (target && target - Date.now() > 0) {
+        x.fillStyle = '#4D6158'; x.font = '600 26px Tajawal, system-ui, sans-serif';
+        x.fillText(fmtDate(new Date(target).toISOString()) + ' · ' + fmtClock(new Date(target).toISOString()) + ' بتوقيت المدينة', W / 2, y + 112);
+      }
       x.textAlign = 'right';
       y += 190;
     }
@@ -707,7 +814,83 @@ button{cursor:pointer}
     }
   });
 
+  /* ==== the countdown to the barcode ====
+     The unlock is an absolute instant (visit time minus 90 minutes, Madinah
+     time), stored as ISO with its offset, so a phone anywhere counts to the
+     same moment. Nothing is recomputed from the phone's own clock zone. */
+  var LEAD_MS = 90 * 60 * 1000;
+  var ticker = null;
+  function unlockInstant(card) {
+    if (card && card.barcodeAt) { var t = new Date(card.barcodeAt).getTime(); if (!isNaN(t)) return t; }
+    var visit = (card && card.visitAt) || ownVisit();
+    if (!visit) return null;
+    var v = new Date(visit).getTime();
+    return isNaN(v) ? null : v - LEAD_MS;
+  }
   function two(n) { return (n < 10 ? '0' : '') + n; }
+  function remainText(ms) {
+    var s = Math.max(0, Math.floor(ms / 1000));
+    var d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+    return (d ? arNum(d) + ' يوم ' : '') + arNum(h) + ':' + arNum(two(m)) + ':' + arNum(two(sec));
+  }
+  function paintCountdown(card) {
+    var box = $('#p-count'); if (!box) return;
+    if (ticker) { clearInterval(ticker); ticker = null; }
+    var target = unlockInstant(card);
+    if (!target || target - Date.now() <= 0) { box.hidden = true; return; }
+    box.hidden = false;
+    box.innerHTML = '<p class="count-lead">الباركود هيظهر</p><p class="count-label">متبقي</p>' +
+      '<div class="count-units">' +
+      '<div class="cu"><b id="cu-d">٠</b><span>يوم</span></div>' +
+      '<div class="cu"><b id="cu-h">٠</b><span>ساعة</span></div>' +
+      '<div class="cu"><b id="cu-m">٠</b><span>دقيقة</span></div>' +
+      '<div class="cu"><b id="cu-s">٠</b><span>ثانية</span></div>' +
+      '</div><p class="count-at">يفتح ' + fmtDate(new Date(target).toISOString()) + ' · ' + fmtClock(new Date(target).toISOString()) + ' بتوقيت المدينة</p>';
+    var dEl = $('#cu-d'), hEl = $('#cu-h'), mEl = $('#cu-m'), sEl = $('#cu-s');
+    function step() {
+      var left = target - Date.now();
+      if (left <= 0) {
+        clearInterval(ticker); ticker = null; box.hidden = true; onUnlock(card); return;
+      }
+      var sec = Math.floor(left / 1000);
+      dEl.textContent = arNum(Math.floor(sec / 86400));
+      hEl.textContent = arNum(Math.floor((sec % 86400) / 3600));
+      mEl.textContent = arNum(two(Math.floor((sec % 3600) / 60)));
+      sEl.textContent = arNum(two(sec % 60));
+    }
+    step();
+    ticker = setInterval(step, 1000);
+  }
+  /* At zero the barcode appears on its own, without a reload. */
+  async function onUnlock(card) {
+    var img = card && card.barcode && (card.barcode.img || card.barcode.image);
+    if (img) { showBarcode(img); return; }
+    if (S.person && S.person.id) {
+      try {
+        var again = await fsDoc('cards/' + S.person.id);
+        if (again) {
+          var variants = Array.isArray(again.variants) ? again.variants : [again];
+          var keyB64 = S.lastKey;
+          if (keyB64) {
+            var v = variants[S.lastVariant || 0] || variants[0];
+            var key = await crypto.subtle.importKey('raw', b64ToBytes(keyB64), { name: 'AES-GCM' }, false, ['decrypt']);
+            var plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64ToBytes(v.iv), tagLength: 128 }, key, b64ToBytes(v.ct));
+            var fresh = JSON.parse(dec.decode(plain));
+            if (fresh && fresh.barcode && (fresh.barcode.img || fresh.barcode.image)) { renderPilgrimCard(fresh); return; }
+          }
+        }
+      } catch (e) {}
+    }
+    var st = $('#p-status'); if (st) { st.className = 'badge warn'; st.textContent = 'الباركود لسه مجاش'; }
+  }
+  function showBarcode(img) {
+    var qr = $('#qr'); if (!qr) return;
+    qr.innerHTML = '';
+    var im = document.createElement('img');
+    im.src = img; im.alt = 'تصريح'; im.style.width = '100%'; im.style.borderRadius = '12px';
+    qr.appendChild(im); qr.classList.add('show');
+    var btn = $('#qr-btn'); if (btn) { btn.hidden = false; btn.textContent = 'إخفاء رمز QR'; }
+  }
   function ownVisit() {
     var p = S.person; if (!p) return '';
     var hit = (S.tripSections || []).filter(function (s) { return s.key === p.section; })[0];
@@ -715,12 +898,46 @@ button{cursor:pointer}
   }
 
   /* ==== one person's full permit, opened from the permits list ==== */
+  /* the same countdown block he drew, on the supervisor's permit screen */
+  var permitTicker = null;
+  function permitCountBlock(target) {
+    var box = document.createElement('div'); box.className = 'count';
+    box.innerHTML = '<p class="count-lead">الباركود هيظهر</p><p class="count-label">متبقي</p>' +
+      '<div class="count-units">' +
+      '<div class="cu"><b>٠</b><span>يوم</span></div>' +
+      '<div class="cu"><b>٠</b><span>ساعة</span></div>' +
+      '<div class="cu"><b>٠</b><span>دقيقة</span></div>' +
+      '<div class="cu"><b>٠</b><span>ثانية</span></div>' +
+      '</div><p class="count-at">يفتح ' + fmtDate(new Date(target).toISOString()) + ' · ' + fmtClock(new Date(target).toISOString()) + ' بتوقيت المدينة</p>';
+    var b = box.querySelectorAll('.cu b');
+    function step() {
+      var left = target - Date.now();
+      if (left <= 0) { if (permitTicker) { clearInterval(permitTicker); permitTicker = null; } box.hidden = true; return; }
+      var sec = Math.floor(left / 1000);
+      b[0].textContent = arNum(Math.floor(sec / 86400));
+      b[1].textContent = arNum(Math.floor((sec % 86400) / 3600));
+      b[2].textContent = arNum(two(Math.floor((sec % 3600) / 60)));
+      b[3].textContent = arNum(two(sec % 60));
+    }
+    step();
+    if (permitTicker) clearInterval(permitTicker);
+    permitTicker = setInterval(step, 1000);
+    return box;
+  }
   function permitBody(p, sec) {
     var wrap = document.createElement('div');
-    {
+    var img = p.barcode && (p.barcode.img || p.barcode.image);
+    if (img) {
+      var shot = document.createElement('img');
+      shot.src = img; shot.alt = 'تصريح ' + (p.name || '');
+      shot.style.width = '100%'; shot.style.borderRadius = '14px'; shot.style.display = 'block';
+      wrap.appendChild(shot);
+    } else if (sec && sec.barcodeAt && new Date(sec.barcodeAt).getTime() > Date.now()) {
+      wrap.appendChild(permitCountBlock(new Date(sec.barcodeAt).getTime()));
+    } else if (!p.hasPermit) {
       var none = document.createElement('div');
       none.className = 'empty';
-      none.textContent = p.hasPermit ? 'صورة التصريح مش متاحة' : (sec && sec.closed ? 'مفيش تصريح للاسم ده' : 'التصريح لسه مجاش');
+      none.textContent = (sec && sec.closed) ? 'مفيش تصريح للاسم ده' : 'التصريح لسه مجاش';
       wrap.appendChild(none);
     }
     var rows = [
@@ -819,6 +1036,10 @@ button{cursor:pointer}
     } catch (e) { forgetSupRemembered(); return false; }
   }
   $('#q').addEventListener('input', renderPermits);
+  $('#qr-btn').addEventListener('click', function () {
+    var q = $('#qr'); q.classList.toggle('show');
+    this.textContent = q.classList.contains('show') ? 'إخفاء رمز QR' : 'عرض رمز QR';
+  });
   /* ==== no link on this phone: search every trip's roster ====
      The names live in one public document; the permit itself still needs the
      birth date, which is what opens the card. */
