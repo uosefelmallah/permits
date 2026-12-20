@@ -95,6 +95,12 @@
   /* The reason a person has no permit is theirs to set, not a rule in the code. */
   var WHY_UNDER_EIGHT = 'تحت السن، نسك لا تسمح بإصدار تصاريح للأطفال تحت سن ٨';
 
+  /* The front door remembers a supervisor as the table key itself; read that
+     record too, so one phone behaves the same whichever door it came through. */
+  function readFrontDoorSupervisor() {
+    try { var raw = localStorage.getItem('meeza.sup.remember.v1'); if (!raw) return null; var r = JSON.parse(raw); return (r && r.dataKey) ? r : null; } catch (e) { return null; }
+  }
+
   var SUP_KEY = 'meeza.sup.v1';
   function readRememberedSupervisor() {
     try {
@@ -1298,6 +1304,18 @@
     /* Signed in on this visit: no second ask. A device that ticked تذكرني goes
        straight to the trip table using the key it kept, not the password. */
     if (state.trips) { push('trips'); return; }
+    var front = readFrontDoorSupervisor();
+    if (front) {
+      busy('admin-go', true);
+      var sealed = null, table = null;
+      try {
+        sealed = await fsDoc('meta/adminData');
+        if (sealed) { var payload = await decryptRaw(front.dataKey, sealed); table = (payload && Array.isArray(payload.trips)) ? payload.trips : null; }
+      } catch (err) { table = null; }
+      busy('admin-go', false);
+      if (table) { state.trips = table; renderTrips(state.trips); push('trips'); return; }
+      try { localStorage.removeItem('meeza.sup.remember.v1'); } catch (e) {}
+    }
     var saved = readRememberedSupervisor();
     if (saved) {
       busy('admin-go', true);
@@ -1537,7 +1555,13 @@
      password screen (?super=1). The role screen is hidden on this page, so
      every way back leads to the front page rather than a hidden screen. */
   var SUPER_ENTRY = window.MEEZA_SUPER === true || /(^|[?&])super=1(&|$)/.test(location.search);
-  if (SUPER_ENTRY) {
+  /* On a page whose role screen is hidden (this trip link), there is no role
+     screen to go back to, so every exit leads to the front door. */
+  var ROLE_HIDDEN = (function () {
+    var r = document.getElementById('screen-role');
+    return !!r && getComputedStyle(r).display === 'none';
+  })();
+  if (SUPER_ENTRY || ROLE_HIDDEN) {
     Array.prototype.forEach.call(document.querySelectorAll('[data-back="role"]'), function (b) {
       b.addEventListener('click', function () { location.href = 'index.html'; });
     });
@@ -1548,7 +1572,11 @@
   /* Straight to the work: the name search for a pilgrim, the password for a
      supervisor. This page is one trip, not the front door. */
   (function openEntry() {
-    var b = document.getElementById(SUPER_ENTRY ? 'role-admin' : 'role-pilgrim');
+    /* This one link is shared: a pilgrim gets the name step, a phone that is a
+       remembered supervisor gets the supervisor's own list - the same list and
+       the same rows as supervisor.html, because it is the same code. */
+    var isSuperDevice = !SUPER_ENTRY && !!(readRememberedSupervisor() || readFrontDoorSupervisor());
+    var b = document.getElementById((SUPER_ENTRY || isSuperDevice) ? 'role-admin' : 'role-pilgrim');
     if (b) b.click();
   })();
 
