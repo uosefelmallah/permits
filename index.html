@@ -33,6 +33,26 @@
   .role-btn.supervisor small{color:#8a6f14}
   .role-btn.supervisor .role-arrow{color:var(--gold-ink)}
   .role-btn:focus-visible{outline:none; box-shadow:0 0 0 4px rgba(18,108,83,.18)}
+
+  /* ---------- desktop: the mosque fills the whole page, the card sits on top ---------- */
+  @media (min-width:761px){
+    #gate{
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:22px 18px;
+    }
+    #gate .hero{
+      position:absolute; inset:0;
+      width:auto; height:auto; min-height:0;
+      grid-column:auto; grid-row:auto;
+    }
+    #gate .gate-card{
+      width:100%; max-width:420px;
+      justify-self:auto; align-self:auto;
+      margin:0;
+    }
+  }
 </style>
 </head>
 <body>
