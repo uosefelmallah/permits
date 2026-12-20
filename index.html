@@ -595,12 +595,17 @@ button{cursor:pointer}
     var qr = $('#qr');
     qr.innerHTML = '';
     if (card.noBooking) {
-      /* no permit at all: no barcode, no countdown, one sentence */
-      qr.innerHTML = '<div class="box">ليس لهم تصريح — تواصل مع المشرف للحصول على تصريح لزيارة الروضة الشريفة</div>';
+      /* no permit at all: the countdown block itself carries the sentence, in
+         the same place and the same design, with no barcode and no timer */
+      qr.innerHTML = '';
       qr.classList.remove('show');
       $('#qr-btn').hidden = true;
-      $('#p-count').hidden = true;
       if (ticker) { clearInterval(ticker); ticker = null; }
+      var cb = $('#p-count');
+      if (cb) {
+        cb.hidden = false;
+        cb.innerHTML = '<p class="count-lead">تواصل مع المشرف للحصول على تصريح لزيارة الروضة الشريفة</p>';
+      }
       var tl0 = $('#p-trip');
       if (tl0) {
         tl0.hidden = !S.ambiguous;
