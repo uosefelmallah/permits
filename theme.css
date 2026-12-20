@@ -111,7 +111,9 @@ body.v2 .back{
 /* ---------- role choice ---------- */
 body.v2 .roles{gap:14px; margin-top:22px}
 body.v2 .role-btn{
-  position:relative; padding:20px 18px; border-radius:18px;
+  position:relative; display:flex; align-items:center; gap:13px; width:100%;
+  padding:20px 18px; border-radius:18px; text-align:start; font-family:inherit;
+  color:var(--ink); font-size:17px; cursor:pointer;
   border:1.5px solid var(--line);
   background:linear-gradient(180deg,#ffffff,#fbf9f3);
   box-shadow:0 2px 0 rgba(14,28,23,.03), 0 10px 24px rgba(14,28,23,.06);
@@ -123,7 +125,8 @@ body.v2 .role-btn::after{
 }
 body.v2 .role-btn:active{transform:translateY(1px); box-shadow:0 4px 12px rgba(14,28,23,.1)}
 body.v2 .role-ico{
-  width:50px; height:50px; border-radius:14px;
+  flex:none; display:grid; place-items:center;
+  width:50px; height:50px; border-radius:14px; font-size:18px; font-weight:700;
   background:radial-gradient(120% 120% at 30% 20%, #f6edcf, #efe3bd);
   color:var(--gold-ink); border:1px solid rgba(109,82,0,.16);
 }
