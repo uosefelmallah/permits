@@ -42,6 +42,8 @@ button{cursor:pointer}
 /* الأزرار والحقول */
 .btn{height:56px;border:0;border-radius:16px;background:var(--green);color:#fff;font-size:18px;font-weight:800;width:100%}
 .btn.gold{background:linear-gradient(135deg,var(--gold-l),var(--gold));color:var(--ink)}
+.btn--quiet{margin-top:16px;background:#fff;color:var(--green);border:1.5px solid var(--green);box-shadow:none}
+.btn--quiet:active{background:#F1F6F3}
 .input{width:100%;height:56px;padding:0 16px;border:1.5px solid #CFC7AB;border-radius:14px;background:#FCFBF6;color:var(--ink);font-size:18px}
 .input:focus{outline:2px solid var(--gold);border-color:var(--gold)}
 .field label{display:block;font-weight:700;margin-bottom:8px}
@@ -187,7 +189,11 @@ button{cursor:pointer}
     <div class="err" id="pil-err" role="alert"></div>
     <button class="btn" type="submit">افتح تصريحي</button>
   </form>
-  <div class="card" id="pil-link-note" hidden><p class="label"></p></div>
+  <div class="card" id="pil-link-note" hidden>
+    <p class="label"></p>
+    <button class="btn btn--quiet" id="pil-super-door" type="button">دخول المشرف</button>
+    <p class="label" style="margin-top:10px;font-size:14px">لو انت المشرف، ادخل من هنا وشوف تصاريح الرحلات.</p>
+  </div>
   <div class="card" id="pil-card" hidden>
     <div class="row"><span class="label">تصريحي</span><span class="badge ok" id="p-status">—</span></div>
     <div class="big-date" id="p-date"></div>
@@ -197,7 +203,7 @@ button{cursor:pointer}
     <div class="count" id="p-count" hidden></div>
     <div class="qr" id="qr"></div>
   </div>
-  <div class="note" id="pilgrim-note">يُرجى الوصول قبل موعدك بـ ٣٠ دقيقة وإبراز رمز QR عند البوابة.</div>
+  <div class="note" id="pilgrim-note">يُرجى الوصول قبل موعدك بـ ٣٠ دقيقة وإظهار رمز QR عند البوابة.</div>
 </section>
 
 <!-- 2) المشرف: اختيار الرحلة -->
@@ -867,6 +873,13 @@ button{cursor:pointer}
     var q = arNorm(digitsAscii($('#pil-name').value));
     clearTimeout(PIL_DEBOUNCE);
     PIL_DEBOUNCE = setTimeout(function () { pilSuggest(q); }, 150);
+  });
+
+  /* No link on this phone? The supervisor still has a way in from here. */
+  var pilSuperDoor = $('#pil-super-door');
+  if (pilSuperDoor) pilSuperDoor.addEventListener('click', async function () {
+    var opened = await bootSupervisor();
+    if (!opened) show('s-pass');
   });
 
   $('#pilgrim-form').addEventListener('submit', async function (e) {
