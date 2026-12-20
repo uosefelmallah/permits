@@ -431,7 +431,6 @@ button{cursor:pointer}
   function statusOf(p, sec) {
     if (p.noBooking) return { cls: 'warn', text: 'ليس لديهم تصريح' };
     if (p.hasPermit) return { cls: 'ok', text: 'مؤكد' };
-    if (p.pending) return { cls: 'warn', text: 'قيد المراجعة' };
     return { cls: 'warn', text: sec && sec.closed ? 'بدون تصريح' : 'لسه من غير تصريح' };
   }
   /* ==== the countdown chip, the same one the supervisor's rows carry ====
@@ -470,18 +469,15 @@ button{cursor:pointer}
     var box = $('#stats'); if (!box) return;
     box.innerHTML = '';
     var withP = all.filter(function (p) { return p.hasPermit; }).length;
-    var pending = all.filter(function (p) { return p.pending; }).length;
     var noBooking = all.filter(function (p) { return p.noBooking; }).length;
-    var missing = Math.max(0, all.length - withP - pending - noBooking);
+    var missing = Math.max(0, all.length - withP - noBooking);
     box.appendChild(statChip('تصريح', withP));
     box.appendChild(statChip('اسم في القسم', all.length));
-    if (pending) box.appendChild(statChip('محتاج تأكيد', pending, true));
     if (noBooking) box.appendChild(statChip('ليس لديهم تصريح', noBooking));
     if (missing > 0) box.appendChild(statChip('مستني الباركود', missing));
   }
   function rowChip(p, sec) {
     if (p.noBooking) { var a = document.createElement('span'); a.className = 'pending-chip chip--none'; a.textContent = 'ليس لديهم تصريح'; return a; }
-    if (p.pending) { var b = document.createElement('span'); b.className = 'pending-chip'; b.textContent = 'تأكيد الاسم'; return b; }
     if (!p.hasPermit) {
       if (sec && sec.barcodeAt && new Date(sec.barcodeAt).getTime() > Date.now()) return chipCountdown(sec.barcodeAt);
       var c = document.createElement('span'); c.className = 'pending-chip'; c.textContent = 'مؤكد ومستني الباركود'; return c;
@@ -562,11 +558,10 @@ button{cursor:pointer}
   }
   function renderPilgrimCard(card) {
     S.card = card;
-    var has = card.hasPermit !== false && !card.pendingPermit;
+    var has = card.hasPermit !== false;
     $('#p-name').textContent = card.name || 'تصريحك';
     var st = $('#p-status');
     if (card.noBooking) { st.className = 'badge warn'; st.textContent = 'ليس لديهم تصريح'; }
-    else if (card.pendingPermit) { st.className = 'badge warn'; st.textContent = 'قيد المراجعة'; }
     else if (has) { st.className = 'badge ok'; st.textContent = 'مؤكد'; }
     else { st.className = 'badge warn'; st.textContent = card.closed ? 'انتهت الزيارة' : 'لسه من غير تصريح'; }
     var when = card.visitAt || ownVisit();

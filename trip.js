@@ -1084,8 +1084,6 @@
     name.appendChild(highlight(p.name || '', query));
     if (p.noBooking) {
       name.appendChild(el('span', 'pending-chip chip--none', 'ليس لديهم تصريح'));
-    } else if (p.pending) {
-      name.appendChild(el('span', 'pending-chip', 'تأكيد الاسم'));
     } else if (!p.hasPermit) {
       var sec = state.section || {};
       name.appendChild(sec.barcodeAt && new Date(sec.barcodeAt).getTime() > Date.now()
@@ -1263,7 +1261,7 @@
     state.section = sec;
     var all = Array.isArray(sec.permits) ? sec.permits : [];
     var withPermit = all.filter(function (p) { return p.hasPermit; });
-    var pendingCount = all.filter(function (p) { return p.pending; }).length;
+    var pendingCount = 0; /* the «تأكيد الاسم» mark is gone: the names are right */
     /* Every name in the section is listed, permit or not: the row carries its
        own state (countdown, pending, or no permit yet). Empty only when the
        section really has no names. */
@@ -1283,7 +1281,6 @@
     stats.textContent = '';
     stats.appendChild(statChip('تصريح', withPermit.length));
     stats.appendChild(statChip('اسم في القسم', all.length));
-    if (pendingCount) stats.appendChild(statChip('محتاج تأكيد', pendingCount, true));
     var noBookingCount = all.filter(function (p) { return p.noBooking; }).length;
     if (noBookingCount) stats.appendChild(statChip('ليس لديهم تصريح', noBookingCount));
     var missing = all.length - withPermit.length - pendingCount - noBookingCount;
