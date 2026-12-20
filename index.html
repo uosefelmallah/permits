@@ -178,6 +178,7 @@ button{cursor:pointer}
     <h1 id="p-name">تصريحك</h1>
   </div>
   <form class="card stack" id="pilgrim-form" autocomplete="off">
+    <p class="label" id="pil-intro" hidden></p>
     <div class="field"><label for="pil-name">الاسم زي ما هو في الباسبور</label><input class="input" id="pil-name" type="text" autocomplete="off" spellcheck="false" placeholder="اكتب جزء من اسمك"><div id="pil-suggest" class="suggest" role="listbox" aria-label="أسماء مطابقة"></div></div>
     <div class="field">
       <label>تاريخ الميلاد</label>
@@ -190,10 +191,6 @@ button{cursor:pointer}
     <div class="err" id="pil-err" role="alert"></div>
     <button class="btn" type="submit">افتح تصريحي</button>
   </form>
-  <div class="card" id="pil-link-note" hidden>
-    <p class="label"></p>
-    <button class="btn" id="pil-open" type="button">المعتمر</button>
-  </div>
   <div class="card" id="pil-card" hidden>
     <div class="row"><span class="label">تصريحي</span><span class="badge ok" id="p-status">—</span></div>
     <div class="big-date" id="p-date"></div>
@@ -201,6 +198,7 @@ button{cursor:pointer}
     <div class="label" id="p-trip" hidden></div>
     <div class="row perm"><span>رقم التصريح</span><b dir="ltr" id="p-no">—</b></div>
     <button class="btn" style="margin-top:14px" id="qr-btn">عرض رمز QR</button>
+    <button class="btn btn--quiet" id="pil-save" type="button">تحميل التصريح</button>
     <div class="count" id="p-count" hidden></div>
     <div class="qr" id="qr"></div>
   </div>
@@ -563,6 +561,7 @@ button{cursor:pointer}
     for (var yr = now; yr >= 1930; yr--) y.add(new Option(arNum(yr), String(yr)));
   }
   function renderPilgrimCard(card) {
+    S.card = card;
     var has = card.hasPermit !== false && !card.pendingPermit;
     $('#p-name').textContent = card.name || 'تصريحك';
     var st = $('#p-status');
@@ -595,6 +594,7 @@ button{cursor:pointer}
     paintCountdown(card);
   }
   function renderWaitingCard(person) {
+    S.card = { name: person.name, hasPermit: false, tripTitle: S.tripTitle, tripDate: S.tripDate, sectionTitle: S.section && S.section.title, visitAt: ownVisit() };
     $('#p-name').textContent = person.name || 'تصريحك';
     var st = $('#p-status'); st.className = 'badge warn'; st.textContent = 'لسه من غير تصريح';
     var when = ownVisit();
@@ -612,6 +612,126 @@ button{cursor:pointer}
     $('#pil-card').hidden = false;
     paintCountdown({ visitAt: when });
   }
+  /* ==== تحميل التصريح: a PNG of the card, drawn from what he sees ====
+     A picture is the one thing that saves and opens on both an iPhone and an
+     Android phone with no app: it lands in Photos or Files and reads the same
+     everywhere. */
+  function roundRectPath(x, X, Y, W, H, R) {
+    x.beginPath();
+    x.moveTo(X + R, Y);
+    x.arcTo(X + W, Y, X + W, Y + H, R);
+    x.arcTo(X + W, Y + H, X, Y + H, R);
+    x.arcTo(X, Y + H, X, Y, R);
+    x.arcTo(X, Y, X + W, Y, R);
+    x.closePath();
+  }
+  function loadImage(src) {
+    return new Promise(function (res) {
+      var im = new Image();
+      im.crossOrigin = 'anonymous';
+      im.onload = function () { res(im); };
+      im.onerror = function () { res(null); };
+      im.src = src;
+    });
+  }
+  async function renderPermitPng(card) {
+    var W = 1080, H = 1500;
+    var cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    var x = cv.getContext('2d');
+    x.fillStyle = '#F6F3EA'; x.fillRect(0, 0, W, H);
+    x.fillStyle = '#ffffff'; roundRectPath(x, 50, 50, W - 100, H - 100, 44); x.fill();
+    x.strokeStyle = '#E6DFC9'; x.lineWidth = 3; x.stroke();
+    x.fillStyle = '#C9A640'; x.fillRect(50, 50, W - 100, 14);
+
+    x.direction = 'rtl'; x.textAlign = 'right';
+    var right = W - 100, top = 130;
+    x.fillStyle = '#0F4A37'; x.font = '800 40px Tajawal, system-ui, sans-serif';
+    x.fillText('تصريح زيارة الروضة الشريفة', right, top);
+    x.fillStyle = '#4D6158'; x.font = '600 28px Tajawal, system-ui, sans-serif';
+    x.fillText('Athar-Rawda', right, top + 46);
+
+    var tripLine = (card.tripTitle || S.tripTitle || '') + (card.sectionTitle || (S.section && S.section.title) ? ' · ' + (card.sectionTitle || S.section.title) : '');
+    x.fillStyle = '#0F4A37'; x.font = '700 34px Tajawal, system-ui, sans-serif';
+    x.fillText(tripLine, right, top + 108);
+
+    x.strokeStyle = '#E6DFC9'; x.lineWidth = 2;
+    x.beginPath(); x.moveTo(100, top + 150); x.lineTo(W - 100, top + 150); x.stroke();
+
+    var when = card.visitAt || ownVisit();
+    var rows = [
+      ['الاسم', card.name || ''],
+      ['رقم التصريح', (card.hasPermit !== false && card.permit_no) ? card.permit_no : '—'],
+      ['تاريخ الزيارة', when ? fmtDate(when) : (card.tripDate ? arDate(card.tripDate) : '—')],
+      ['ميعاد الزيارة', when ? fmtClock(when) : (card.slot ? fmtTime(card.slot) : '—')]
+    ];
+    var y = top + 220;
+    rows.forEach(function (r) {
+      x.fillStyle = '#4D6158'; x.font = '600 26px Tajawal, system-ui, sans-serif';
+      x.fillText(r[0], right, y);
+      x.fillStyle = '#10231C'; x.font = '700 36px Tajawal, system-ui, sans-serif';
+      x.fillText(r[1] || '—', right, y + 46);
+      x.strokeStyle = '#F0EADA'; x.lineWidth = 2;
+      x.beginPath(); x.moveTo(100, y + 76); x.lineTo(W - 100, y + 76); x.stroke();
+      y += 118;
+    });
+
+    /* the QR when it is out, otherwise the hour it comes out */
+    var img = card.barcode && (card.barcode.img || card.barcode.image);
+    var target = unlockInstant(card);
+    if (img) {
+      var shot = await loadImage(img);
+      if (shot) {
+        var maxW = W - 220, maxH = 430;
+        var sc = Math.min(maxW / shot.width, maxH / shot.height);
+        var dw = shot.width * sc, dh = shot.height * sc;
+        x.drawImage(shot, (W - dw) / 2, y + 10, dw, dh);
+        y += dh + 30;
+      } else {
+        img = null;
+      }
+    }
+    if (!img) {
+      x.fillStyle = '#EEF4F1'; roundRectPath(x, 100, y, W - 200, 150, 24); x.fill();
+      x.fillStyle = '#1F5D4A'; x.font = '700 32px Tajawal, system-ui, sans-serif'; x.textAlign = 'center';
+      x.fillText(target && target - Date.now() > 0 ? 'الباركود هيظهر في ميعاده' : 'الباركود مش متاح', W / 2, y + 70);
+      if (target && target - Date.now() > 0) {
+        x.fillStyle = '#4D6158'; x.font = '600 26px Tajawal, system-ui, sans-serif';
+        x.fillText(fmtDate(new Date(target).toISOString()) + ' · ' + fmtClock(new Date(target).toISOString()) + ' بتوقيت المدينة', W / 2, y + 112);
+      }
+      x.textAlign = 'right';
+      y += 190;
+    }
+
+    /* crop to what was actually drawn, then sign it */
+    var finalH = Math.min(H, y + 210);
+    var out = document.createElement('canvas'); out.width = W; out.height = finalH;
+    var o = out.getContext('2d');
+    o.drawImage(cv, 0, 0);
+    o.direction = 'rtl'; o.textAlign = 'center';
+    o.fillStyle = '#4D6158'; o.font = '600 24px Tajawal, system-ui, sans-serif';
+    o.fillText('meeza.online', W / 2, finalH - 62);
+    return out.toDataURL('image/png');
+  }
+  var pilSave = $('#pil-save');
+  if (pilSave) pilSave.addEventListener('click', async function () {
+    var card = S.card || null;
+    if (!card) return;
+    pilSave.disabled = true;
+    var was = pilSave.textContent;
+    pilSave.textContent = 'بنجهّز الصورة...';
+    try {
+      var url = await renderPermitPng(card);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = 'تصريح-' + String(card.name || '').replace(/\s+/g, '-') + '.png';
+      document.body.appendChild(a); a.click(); a.remove();
+    } catch (e) {
+      setErr('#pil-err', 'تعذّر تجهيز الصورة. جرّب تاني.');
+    } finally {
+      pilSave.disabled = false; pilSave.textContent = was;
+    }
+  });
+
   /* ==== the countdown to the barcode ====
      The unlock is an absolute instant (visit time minus 90 minutes, Madinah
      time), stored as ISO with its offset, so a phone anywhere counts to the
@@ -946,36 +1066,6 @@ button{cursor:pointer}
     PIL_DEBOUNCE = setTimeout(function () { pilSuggest(q); }, 150);
   });
 
-  /* No link on this phone? The pilgrim searches every trip by name, no key. */
-  var pilOpen = $('#pil-open');
-  if (pilOpen) pilOpen.addEventListener('click', async function () {
-    /* The field opens first and the names arrive after: a slow or failed fetch
-       must never leave the screen looking like the button did nothing. */
-    var note = $('#pil-link-note');
-    var form = $('#pilgrim-form');
-    var box = $('#pil-suggest');
-    if (note) note.hidden = true;
-    if (form) form.hidden = false;
-    setErr('#pil-err', '');
-    if (box) box.innerHTML = '<div class="hint">بنجهّز الأسماء...</div>';
-    var n = $('#pil-name'); if (n) n.focus();
-    var roster = null;
-    try { roster = await loadPublicRoster(); } catch (e) { roster = null; }
-    if (!roster) {
-      if (box) box.innerHTML = '';
-      setErr('#pil-err', 'تعذّر تحميل الأسماء. اتأكد من النت وجرّب تاني.');
-      return;
-    }
-    if (box) box.innerHTML = '';
-  });
-
-  /* No link on this phone? The supervisor still has a way in from here. */
-  var pilSuperDoor = $('#pil-super-door');
-  if (pilSuperDoor) pilSuperDoor.addEventListener('click', async function () {
-    var opened = await bootSupervisor();
-    if (!opened) show('s-pass');
-  });
-
   $('#pilgrim-form').addEventListener('submit', async function (e) {
     e.preventDefault();
     var name = $('#pil-name').value.trim().replace(/\s+/g, ' ');
@@ -1012,18 +1102,29 @@ button{cursor:pointer}
       S.tripId = (data && data.trip && data.trip.id) ? data.trip.id : '';
       if (!S.people.length) { setErr('#pil-err', 'مفيش أسماء في الرحلة دي لسه. كلّم المشرف.'); }
     } catch (e) {
-      /* No link, or a dead one: say it on the screen itself, not inside a form
-         that is being hidden - otherwise the screen reads as blank. */
+      /* No link: this page is the search itself. One press of «معتمر» on the
+         home screen lands here, on the name field - there is no second button
+         to press and no second page to cross. */
       var why = String(e && e.message || '');
-      $('#pilgrim-form').hidden = true;
       $('#p-name').textContent = 'تصريحك';
-      var note = $('#pil-link-note');
-      if (note) {
-        note.hidden = false;
-        note.querySelector('.label').textContent = why === 'link-missing'
-          ? 'اكتب اسمك وتاريخ ميلادك عشان تشوف تصريحك، أو افتح اللينك اللي وصلك من المشرف.'
+      var form = $('#pilgrim-form');
+      if (form) form.hidden = false;
+      var intro = $('#pil-intro');
+      if (intro) {
+        intro.hidden = false;
+        intro.textContent = why === 'link-missing'
+          ? 'اكتب اسمك وتاريخ ميلادك عشان تشوف تصريحك.'
           : 'تعذّر فتح اللينك. جرّب تحديث الصفحة، أو اكتب اسمك وتاريخ ميلادك.';
       }
+      var box = $('#pil-suggest');
+      if (box) box.innerHTML = '<div class="hint">بنجهّز الأسماء...</div>';
+      loadPublicRoster().then(function (roster) {
+        if (box) box.innerHTML = '';
+        if (!roster) setErr('#pil-err', 'تعذّر تحميل الأسماء. اتأكد من النت وجرّب تاني.');
+      }).catch(function () {
+        if (box) box.innerHTML = '';
+        setErr('#pil-err', 'تعذّر تحميل الأسماء. اتأكد من النت وجرّب تاني.');
+      });
     }
   })();
 })();
