@@ -128,6 +128,8 @@ body.v2 .role-ico{
   color:var(--gold-ink); border:1px solid rgba(109,82,0,.16);
 }
 body.v2 .role-btn strong{font-size:21px; font-weight:700; letter-spacing:-.01em}
+/* the name and its one line under it: a column, never one run of text */
+body.v2 .role-txt{display:flex; flex-direction:column; gap:3px; min-width:0}
 body.v2 .role-txt small{font-size:13.5px; color:var(--ink-mute)}
 
 /* ---------- search results ---------- */
