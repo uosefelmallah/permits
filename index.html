@@ -294,13 +294,9 @@ button{cursor:pointer}
       var bits = [arDate(t.date)];
       if (t.count) bits.push(arNum(t.count) + ' معتمر');
       if (!t.permits) bits.push('لسه من غير تصاريح');
-      s.textContent = bits.join(' • ');
       var open = (t.sections || []).filter(function (x) { return x && x.visitAt && !x.closed; });
-      if (open.length) {
-        var w = document.createElement('span'); w.className = 'chip';
-        w.style.marginTop = '6px'; w.textContent = 'الزيارة: ' + fmtWhen(open[0].visitAt);
-        b.querySelector('.grow').appendChild(w);
-      }
+      if (open.length) bits.push('الزيارة ' + fmtDate(open[0].visitAt) + ' · ' + fmtClock(open[0].visitAt));
+      s.textContent = bits.join(' • ');
       b.addEventListener('click', async function () {
         try {
           var payload = await openTrip(t);
