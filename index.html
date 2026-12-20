@@ -932,6 +932,14 @@ button{cursor:pointer}
     permitTicker = setInterval(step, 1000);
     return box;
   }
+  /* the moment this section's barcode is due: the stored release if the trip
+     has one, otherwise ninety minutes before the visit, as the card counts */
+  function permitTarget(sec) {
+    if (!sec) return null;
+    if (sec.barcodeAt) { var t = new Date(sec.barcodeAt).getTime(); if (!isNaN(t)) return t; }
+    if (sec.visitAt) { var v = new Date(sec.visitAt).getTime(); if (!isNaN(v)) return v - 90 * 60 * 1000; }
+    return null;
+  }
   function permitBody(p, sec) {
     var wrap = document.createElement('div');
     var img = p.barcode && (p.barcode.img || p.barcode.image);
@@ -940,9 +948,9 @@ button{cursor:pointer}
       shot.src = img; shot.alt = 'تصريح ' + (p.name || '');
       shot.style.width = '100%'; shot.style.borderRadius = '14px'; shot.style.display = 'block';
       wrap.appendChild(shot);
-    } else if (sec && sec.barcodeAt && new Date(sec.barcodeAt).getTime() > Date.now()) {
-      wrap.appendChild(permitCountBlock(new Date(sec.barcodeAt).getTime()));
-    } else if (!p.hasPermit) {
+    } else if (permitTarget(sec) && permitTarget(sec) - Date.now() > 0) {
+      wrap.appendChild(permitCountBlock(permitTarget(sec)));
+    } else if (!p.hasPermit && !p.booked) {
       var none = document.createElement('div');
       none.className = 'empty';
       none.textContent = (sec && sec.closed) ? 'مفيش تصريح للاسم ده' : 'التصريح لسه مجاش';
