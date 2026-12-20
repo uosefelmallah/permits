@@ -176,12 +176,10 @@
     var card = document.getElementById('gate-card');
     var pw = document.getElementById('pw');
     function showRole() { if (role) role.hidden = false; if (card) card.hidden = true; }
+    /* The pilgrim never needs a password: his name, then his birth date,
+       opens his own card. */
     var pil = document.getElementById('role-pilgrim');
-    if (pil) pil.addEventListener('click', function () {
-      if (role) role.hidden = true;
-      if (card) card.hidden = false;
-      if (pw) pw.focus();
-    });
+    if (pil) pil.addEventListener('click', function () { location.href = 'pilgrim.html'; });
     var sup = document.getElementById('role-supervisor');
     if (sup) sup.addEventListener('click', function () { location.href = 'admin.html'; });
     var lockBtn = document.getElementById('lock');

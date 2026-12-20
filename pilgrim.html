@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="theme-color" content="#08251c">
+<title>تصريحك — تصاريح المعتمرين</title>
+<link rel="stylesheet" href="style.css?v=cd44be50">
+<style>
+  /* This page is the pilgrim's door: no role screen, no supervisor side. */
+  #screen-role{display:none}
+</style>
+</head>
+<body>
+
+<!-- ============ 1. role choice ============ -->
+<section id="screen-role" class="gate">
+  <div class="gate-glow" aria-hidden="true"></div>
+  <div class="gate-card">
+    <div class="mark" aria-hidden="true"><span>Athar-Rawda</span></div>
+    <h1>تصاريح المعتمرين</h1>
+    <p class="lead">انت مين؟ اختار عشان نوديك للمكان الصح.</p>
+    <div class="roles">
+      <button id="role-pilgrim" class="role-btn" type="button">
+        <span class="role-ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.4"/><path d="M5 20c0-3.6 3.1-5.6 7-5.6s7 2 7 5.6"/></svg>
+        </span>
+        <span class="role-txt"><strong>أنا معتمر</strong><small>اكتب اسمك، وبعدها تاريخ ميلادك، ويظهرلك تصريحك</small></span>
+      </button>
+      <button id="role-admin" class="role-btn" type="button">
+        <span class="role-ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9.5h8M8 13h8M8 16.5h4"/></svg>
+        </span>
+        <span class="role-txt"><strong>أنا مشرف</strong><small>باسورد المشرف، بعدها تختار الرحلة وتدخل باسوردها</small></span>
+      </button>
+    </div>
+    <p class="fine">الباسورد بيختلف من رحلة لرحلة، وبيجيلك من اللي باعتلك اللينك.</p>
+  </div>
+</section>
+
+<!-- ============ 2. pilgrim: find name ============ -->
+<section id="screen-pilgrim" class="gate" hidden>
+  <div class="gate-glow" aria-hidden="true"></div>
+  <div class="gate-card">
+    <button class="back" data-back="role" type="button">‹ رجوع</button>
+    <h1>تصريحك</h1>
+    <p class="lead">اكتب اسمك زي ما هو مكتوب في التصريح، واختار اسمك من اللستة اللي هتظهر.</p>
+    <form id="name-form" autocomplete="off" role="search">
+      <label for="name">الاسم</label>
+      <input id="name" type="search" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="مثال: منال فايز عبد المجيد">
+      <button id="name-go" class="primary" type="submit">بحث</button>
+    </form>
+    <p id="name-msg" class="msg" role="status" aria-live="polite"></p>
+    <div id="name-results" class="results"></div>
+    <p class="fine">لو اسمك مش ظاهر، اكتبه كامل زي التصريح، أو كلّم المشرف.</p>
+  </div>
+</section>
+
+<!-- ============ 3. pilgrim: date of birth ============ -->
+<section id="screen-dob" class="gate" hidden>
+  <div class="gate-glow" aria-hidden="true"></div>
+  <div class="gate-card">
+    <button class="back" data-back="pilgrim" type="button">‹ رجوع</button>
+    <h1 id="dob-title">تاريخ الميلاد</h1>
+    <p class="lead">لقينا اسمك: <strong id="dob-name"></strong><br><span id="dob-hint">اكتب تاريخ الميلاد عشان يفتح تصريحك.</span></p>
+    <form id="dob-form" autocomplete="off">
+      <label for="dob" id="dob-label">تاريخ الميلاد</label>
+      <input id="dob" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="يوم / شهر / سنة — مثال ١٥/٣/١٩٧٠">
+      <button id="dob-go" class="primary" type="submit">افتح تصريحي</button>
+    </form>
+    <p id="dob-msg" class="msg" role="status" aria-live="polite"></p>
+    <p class="fine">التاريخ مكتوب في الباسبور. لو مش متأكد منه، كلّم المشرف.</p>
+  </div>
+</section>
+
+<!-- ============ 4. pilgrim: the card ============ -->
+<section id="screen-card" class="gate" hidden>
+  <div class="gate-glow" aria-hidden="true"></div>
+  <div class="gate-card">
+    <button class="back" data-back="pilgrim" type="button">‹ رجوع</button>
+    <h1 id="card-title">تصريحك</h1>
+    <p class="lead" id="card-lead"></p>
+    <p id="card-demo" class="demo" hidden>نسخة تجريبية: البيانات وهمية للاختبار فقط، مش تصاريح حقيقية.</p>
+    <div id="card-body" class="card-body"></div>
+    <p class="fine">صوّر الشاشة أو سيبها مفتوحة عند البوابة.</p>
+  </div>
+</section>
+
+<!-- ============ 5. supervisor: password ============ -->
+<section id="screen-admin" class="gate" hidden>
+  <div class="gate-glow" aria-hidden="true"></div>
+  <div class="gate-card">
+    <button class="back" data-back="role" type="button">‹ رجوع</button>
+    <h1>دخول المشرف</h1>
+    <p class="lead">اكتب باسورد المشرف عشان تشوف جدول الرحلات.</p>
+    <form id="admin-form" autocomplete="off">
+      <label for="admin-pw">باسورد المشرف</label>
+      <input id="admin-pw" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" required>
+      <button id="admin-go" class="primary" type="submit">دخول</button>
+    </form>
+    <p id="admin-msg" class="msg" role="status" aria-live="polite"></p>
+  </div>
+</section>
+
+<!-- ============ 6. supervisor: trip table ============ -->
+<section id="screen-trips" class="gate" hidden>
+  <div class="gate-glow" aria-hidden="true"></div>
+  <div class="gate-card">
+    <button class="back" data-back="role" type="button">‹ خروج</button>
+    <h1>الرحلات</h1>
+    <p class="lead">اختار الرحلة اللي عايز تشوف تصاريحها.</p>
+    <div id="trip-list" class="trips"></div>
+  </div>
+</section>
+
+<!-- ============ 6b. supervisor: section ============ -->
+<section id="screen-section" class="gate" hidden>
+  <div class="gate-glow" aria-hidden="true"></div>
+  <div class="gate-card">
+    <button class="back" data-back="trips" type="button">‹ رجوع</button>
+    <h1>القسم</h1>
+    <p class="lead" id="section-lead">اختار القسم اللي عايز تشوف تصاريحه.</p>
+    <div id="section-list" class="roles"></div>
+  </div>
+</section>
+
+<!-- ============ 7. supervisor: trip password ============ -->
+<section id="screen-trip-pw" class="gate" hidden>
+  <div class="gate-glow" aria-hidden="true"></div>
+  <div class="gate-card">
+    <button class="back" data-back="trips" type="button">‹ رجوع</button>
+    <h1 id="trip-pw-title">باسورد الرحلة</h1>
+    <p class="lead">اكتب باسورد الرحلة عشان تطلع التصاريح.</p>
+    <form id="trip-pw-form" autocomplete="off">
+      <label for="trip-pw">باسورد الرحلة</label>
+      <input id="trip-pw" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" required>
+      <button id="trip-pw-go" class="primary" type="submit">افتح التصاريح</button>
+    </form>
+    <p id="trip-pw-msg" class="msg" role="status" aria-live="polite"></p>
+  </div>
+</section>
+
+<!-- ============ 8. supervisor: permits of a trip ============ -->
+<main id="screen-permits" hidden>
+  <div class="appbar">
+    <div class="appbar-in">
+      <div class="appbar-top">
+        <div class="appbar-text">
+          <p class="eyebrow" id="section-name">لوحة المشرف</p>
+          <h1 id="trip-name"></h1>
+          <p class="meta">
+            <span id="trip-count" class="chip"></span>
+            <span id="trip-meta"></span>
+          </p>
+        </div>
+        <button id="lock" class="ghost" type="button">خروج</button>
+      </div>
+      <div class="search">
+        <input id="q" type="search" placeholder="ابحث باسم معتمر" autocomplete="off" aria-label="ابحث باسم معتمر">
+        <span id="count" class="count" aria-live="polite"></span>
+      </div>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <p id="demo-banner" class="demo" hidden>نسخة تجريبية: البيانات وهمية للاختبار فقط، مش تصاريح حقيقية.</p>
+    <div id="cards" class="cards"></div>
+    <p id="empty" class="empty" hidden>مفيش اسم مطابق. جرّب تكتب جزء من الاسم بس.</p>
+  </div>
+</main>
+
+<script>
+  /* The old offline worker belongs to a previous build and reloads whatever it
+     finds. This page does not want it. */
+  if ('serviceWorker' in navigator) {
+    try { navigator.serviceWorker.register = function () { return Promise.reject(new Error('off')); }; } catch (e) {}
+  }
+</script>
+<script src="app2.js?v=16eb6db7"></script>
+<script>
+  /* Open on the pilgrim's side straight away. */
+  (function () {
+    function go() {
+      var b = document.getElementById('role-pilgrim');
+      if (b) b.click();
+    }
+    if (document.readyState === 'complete' || document.readyState === 'interactive') setTimeout(go, 0);
+    else window.addEventListener('DOMContentLoaded', go);
+  })();
+</script>
+</body>
+</html>
