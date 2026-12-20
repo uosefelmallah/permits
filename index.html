@@ -50,6 +50,7 @@ button{cursor:pointer}
 .field label{display:block;font-weight:700;margin-bottom:8px}
 .err{color:#9B2C1F;font-size:14px;font-weight:700;min-height:20px}
 .chip{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:999px;background:var(--gold-bg);color:var(--warn);font-size:14px;font-weight:700;align-self:flex-start}
+.choice .chip--done{margin-top:6px;padding:3px 11px;font-size:12.5px;background:#EDF3EE;color:#0F4A37;border:1px solid #D5E3DB}
 .badge{padding:3px 12px;border-radius:999px;font-size:13px;font-weight:700;white-space:nowrap}
 .badge.ok{background:var(--ok-bg);color:var(--ok)}
 .badge.warn{background:var(--warn-bg);color:var(--warn)}
@@ -423,6 +424,14 @@ button{cursor:pointer}
       var open = (t.sections || []).filter(function (x) { return x && x.visitAt && !x.closed; });
       if (open.length) bits.push('الزيارة ' + fmtDate(open[0].visitAt) + ' · ' + fmtClock(open[0].visitAt));
       s.textContent = bits.join(' • ');
+      /* a trip whose sections are all closed says so on the row itself */
+      var allClosed = (t.sections || []).length > 0 && (t.sections || []).every(function (x) { return x && x.closed; });
+      if (allClosed) {
+        var done = document.createElement('span');
+        done.className = 'chip chip--done';
+        done.textContent = 'اكتملت الزيارة';
+        b.querySelector('.grow').appendChild(done);
+      }
       b.addEventListener('click', async function () {
         try {
           $('#gender-trip').innerHTML = '<span class="skel short" style="display:block;width:60%"></span>';
