@@ -75,6 +75,9 @@ button{cursor:pointer}
 .item .n{font-size:16px;font-weight:800}
 .item .d{font-size:13px;color:var(--muted);margin-top:2px}
 .empty{text-align:center;color:var(--muted);padding:24px 0}
+
+/* the visit line on a trip row: one line, never a clipped block */
+#trip-list .chip{display:inline-block;white-space:nowrap;font-size:12.5px;padding:4px 12px;margin-top:6px;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 </style>
 </head>
 <body>
