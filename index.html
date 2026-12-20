@@ -42,6 +42,7 @@ button{cursor:pointer}
 /* الأزرار والحقول */
 .btn{height:56px;border:0;border-radius:16px;background:var(--green);color:#fff;font-size:18px;font-weight:800;width:100%}
 .btn.gold{background:linear-gradient(135deg,var(--gold-l),var(--gold));color:var(--ink)}
+.back-link{background:none;border:0;padding:0 0 12px;font:inherit;font-size:14px;font-weight:700;color:var(--green);cursor:pointer}
 .btn--quiet{margin-top:16px;background:#fff;color:var(--green);border:1.5px solid var(--green);box-shadow:none}
 .btn--quiet:active{background:#F1F6F3}
 .input{width:100%;height:56px;padding:0 16px;border:1.5px solid #CFC7AB;border-radius:14px;background:#FCFBF6;color:var(--ink);font-size:18px}
@@ -82,6 +83,8 @@ button{cursor:pointer}
 .num{flex:none;min-width:30px;height:30px;padding:0 8px;border-radius:9px;background:#F3EFE3;color:#5B4A1E;border:1px solid #E6DCC4;font-size:13px;font-weight:700;display:grid;place-items:center}
 .chev{flex:none;width:28px;height:28px;display:grid;place-items:center;color:#8B978F}
 .pending-chip{background:#FDF3D6;color:#6B4C00;border:1px solid #ECD9A5;font-weight:700}
+/* the «بدون تصريح» label sits on its own line under the name, right-aligned */
+.person-name .chip--none{display:block;width:fit-content;margin-top:6px;padding:2px 10px;border-radius:999px;font-size:12.5px;line-height:1.7}
 .pending-chip.chip--count{background:#EEF4F1;color:#1F5D4A;border:1px solid #D5E3DB;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
 .pending-chip.chip--count b{font-weight:700;margin-inline-start:2px}
 /* ==== اقتراحات الاسم تحت الخانة ==== */
@@ -192,6 +195,7 @@ button{cursor:pointer}
     <button class="btn" type="submit">افتح تصريحي</button>
   </form>
   <div class="card" id="pil-card" hidden>
+    <button class="back-link" id="pil-back" type="button">‹ رجوع</button>
     <div class="row"><span class="label">تصريحي</span><span class="badge ok" id="p-status">—</span></div>
     <div class="big-date" id="p-date"></div>
     <div class="label" id="p-time"></div>
@@ -337,7 +341,7 @@ button{cursor:pointer}
   function $(s) { return document.querySelector(s); }
   var ORDER = ['s-home', 's-pilgrim', 's-pass', 's-trips', 's-gender', 's-permits', 's-permit'];
   var lastId = 's-home';
-  function show(id) {
+  function show(id, noPush) {
     var back = ORDER.indexOf(id) >= 0 && ORDER.indexOf(lastId) >= 0 && ORDER.indexOf(id) < ORDER.indexOf(lastId);
     document.querySelectorAll('.screen').forEach(function (el) {
       el.classList.toggle('active', el.id === id);
@@ -345,7 +349,24 @@ button{cursor:pointer}
     });
     lastId = id;
     window.scrollTo(0, 0);
+    /* every screen is a step in the phone's own history, so the back gesture
+       walks the flow instead of throwing him out of the site */
+    if (!noPush) { try { history.pushState({ screen: id }, '', location.href); } catch (e) {} }
   }
+  window.addEventListener('popstate', function (e) {
+    var st = e.state && e.state.screen;
+    /* the pilgrim's card closes back to the search before anything else */
+    var card = $('#pil-card');
+    if (card && !card.hidden && lastId === 's-pilgrim') {
+      card.hidden = true;
+      var f = $('#pilgrim-form'); if (f) f.hidden = false;
+      return;
+    }
+    if (st && ORDER.indexOf(st) >= 0) { show(st, true); return; }
+    /* nothing behind this screen: stay on the first one, never leave the site */
+    show(ORDER[0], true);
+    try { history.pushState({ screen: ORDER[0] }, '', location.href); } catch (err) {}
+  });
   function stagger(box, sel, cap) {
     var rows = box.querySelectorAll(sel);
     for (var i = 0; i < rows.length; i++) rows[i].style.animationDelay = Math.min(i, cap) * 35 + 'ms';
@@ -473,11 +494,11 @@ button{cursor:pointer}
     var missing = Math.max(0, all.length - withP - noBooking);
     box.appendChild(statChip('تصريح', withP));
     box.appendChild(statChip('اسم في القسم', all.length));
-    if (noBooking) box.appendChild(statChip('ليس لديهم تصريح', noBooking));
+    if (noBooking) box.appendChild(statChip('بدون تصريح', noBooking));
     if (missing > 0) box.appendChild(statChip('مستني الباركود', missing));
   }
   function rowChip(p, sec) {
-    if (p.noBooking) { var a = document.createElement('span'); a.className = 'pending-chip chip--none'; a.textContent = 'ليس لديهم تصريح'; return a; }
+    if (p.noBooking) { var a = document.createElement('span'); a.className = 'pending-chip chip--none'; a.textContent = 'بدون تصريح'; return a; }
     if (!p.hasPermit) {
       if (sec && sec.barcodeAt && new Date(sec.barcodeAt).getTime() > Date.now()) return chipCountdown(sec.barcodeAt);
       var c = document.createElement('span'); c.className = 'pending-chip'; c.textContent = 'مؤكد ومستني الباركود'; return c;
@@ -561,7 +582,7 @@ button{cursor:pointer}
     var has = card.hasPermit !== false;
     $('#p-name').textContent = card.name || 'تصريحك';
     var st = $('#p-status');
-    if (card.noBooking) { st.className = 'badge warn'; st.textContent = 'ليس لديهم تصريح'; }
+    if (card.noBooking) { st.className = 'badge warn'; st.textContent = 'بدون تصريح'; }
     else if (has) { st.className = 'badge ok'; st.textContent = 'مؤكد'; }
     else { st.className = 'badge warn'; st.textContent = card.closed ? 'انتهت الزيارة' : 'لسه من غير تصريح'; }
     var when = card.visitAt || ownVisit();
@@ -573,6 +594,23 @@ button{cursor:pointer}
     var locked = !!(target && target - Date.now() > 0);
     var qr = $('#qr');
     qr.innerHTML = '';
+    if (card.noBooking) {
+      /* no permit at all: no barcode, no countdown, one sentence */
+      qr.innerHTML = '<div class="box">ليس لهم تصريح — تواصل مع المشرف للحصول على تصريح لزيارة الروضة الشريفة</div>';
+      qr.classList.remove('show');
+      $('#qr-btn').hidden = true;
+      $('#p-count').hidden = true;
+      if (ticker) { clearInterval(ticker); ticker = null; }
+      var tl0 = $('#p-trip');
+      if (tl0) {
+        tl0.hidden = !S.ambiguous;
+        tl0.textContent = S.ambiguous ? ((S.tripTitle || '') + (S.section && S.section.title ? ' · ' + S.section.title : '')) : '';
+      }
+      $('#pilgrim-form').hidden = true;
+      $('#pil-card').hidden = false;
+      try { history.pushState({ screen: 's-pilgrim', card: true }, '', location.href); } catch (e2) {}
+      return;
+    }
     if (img && !locked) { showBarcode(img); }
     else {
       qr.innerHTML = '<div class="box">' + (locked ? 'الباركود هيظهر في ميعاده' : (has ? 'الباركود مش متاح' : 'التصريح لسه مجاش')) + '</div>';
@@ -586,6 +624,7 @@ button{cursor:pointer}
     }
     $('#pilgrim-form').hidden = true;
     $('#pil-card').hidden = false;
+    try { history.pushState({ screen: 's-pilgrim', card: true }, '', location.href); } catch (e3) {}
     paintCountdown(card);
   }
   function renderWaitingCard(person) {
@@ -707,6 +746,15 @@ button{cursor:pointer}
     o.fillText('meeza.online', W / 2, finalH - 62);
     return out.toDataURL('image/png');
   }
+  var pilBack = $('#pil-back');
+  if (pilBack) pilBack.addEventListener('click', function () {
+    $('#pil-card').hidden = true;
+    $('#pilgrim-form').hidden = false;
+    setErr('#pil-err', '');
+    var box = $('#pil-suggest'); if (box) box.innerHTML = '';
+    var n = $('#pil-name'); if (n) n.focus();
+  });
+
   var pilSave = $('#pil-save');
   if (pilSave) pilSave.addEventListener('click', async function () {
     var card = S.card || null;
@@ -892,6 +940,12 @@ button{cursor:pointer}
     var go = e.target.closest('[data-go]');
     if (go) {
       var id = go.dataset.go;
+      /* the back control walks the history back rather than stacking a new
+         step, so the phone's own back stays in step with it */
+      if (ORDER.indexOf(id) === ORDER.indexOf(lastId) - 1 && history.state && history.state.screen) {
+        history.back();
+        return;
+      }
       show(id);
       if (id === 's-permits' && S.listScroll != null) { window.scrollTo(0, S.listScroll); }
     }
@@ -1084,6 +1138,12 @@ button{cursor:pointer}
     finally { btn.disabled = false; btn.textContent = 'افتح تصريحي'; }
   });
   (async function boot() {
+    /* one spare entry behind the first screen, so the phone's back press at the
+       entry card stays on the entry card instead of leaving the site */
+    try {
+      history.replaceState({ screen: lastId }, '', location.href);
+      history.pushState({ screen: lastId }, '', location.href);
+    } catch (e0) {}
     fillDob();
     /* ?super=1 is the supervisor door: the trip link's المشرف control and
        supervisor.html both land here, so there is one supervisor screen only. */

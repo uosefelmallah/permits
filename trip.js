@@ -1083,7 +1083,7 @@
     var name = el('span', 'person-name');
     name.appendChild(highlight(p.name || '', query));
     if (p.noBooking) {
-      name.appendChild(el('span', 'pending-chip chip--none', 'ليس لديهم تصريح'));
+      name.appendChild(el('span', 'pending-chip chip--none', 'بدون تصريح'));
     } else if (!p.hasPermit) {
       var sec = state.section || {};
       name.appendChild(sec.barcodeAt && new Date(sec.barcodeAt).getTime() > Date.now()
