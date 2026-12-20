@@ -9,28 +9,34 @@
 <link rel="stylesheet" href="style.css?v=317dc4bf">
 <link rel="stylesheet" href="hero.css?v=0dcae275">
 <style>
-  /* ---------- role picker: who are you? ---------- */
-  .role-sub{color:var(--ink-soft); font-size:14.5px; line-height:1.5; margin:-2px 0 18px}
-  .role-pick{display:grid; gap:12px; margin-top:4px}
+  /* ---------- role choice: the card as it has always looked ---------- */
+  #role-card h1{font-size:clamp(26px,7.2vw,33px); line-height:1.3; letter-spacing:-.01em; font-weight:700}
+  #role-card .mark{font-weight:700; font-size:15px; letter-spacing:.1em; text-transform:uppercase}
+  .role-sub{margin:6px 0 16px; font-size:15px; line-height:1.6; color:#4d6b5f; text-align:center}
+  .roles{display:grid; gap:14px; margin-top:22px}
   .role-btn{
-    display:flex; align-items:center; justify-content:space-between; gap:12px;
-    width:100%; padding:15px 17px; border-radius:14px; text-align:start;
-    font-size:17px; font-weight:700; font-family:inherit;
-    border:1px solid var(--line); background:#fff; color:var(--ink);
-    transition:transform .12s ease, box-shadow .12s ease, border-color .15s ease;
+    position:relative; display:flex; align-items:center; gap:13px;
+    width:100%; padding:20px 18px; border-radius:18px; text-align:start;
+    font-family:inherit; color:var(--ink); font-size:17px;
+    border:1.5px solid var(--line);
+    background:linear-gradient(180deg,#ffffff,#fbf9f3);
+    box-shadow:0 2px 0 rgba(14,28,23,.03), 0 10px 24px rgba(14,28,23,.06);
+    overflow:hidden;
+    transition:border-color .15s, background .15s, transform .12s;
   }
-  .role-btn:active{transform:translateY(1px)}
-  .role-name{display:block; line-height:1.3}
-  .role-btn small{display:block; font-size:13px; font-weight:400; margin-top:3px; color:var(--ink-soft)}
-  .role-arrow{font-size:22px; line-height:1; flex:none; color:var(--brand); opacity:.7}
-  .role-btn.pilgrim, .role-btn.supervisor{
-    background:linear-gradient(180deg,var(--brand-2),var(--brand));
-    color:#fff; border-color:transparent;
-    box-shadow:0 6px 16px rgba(11,74,58,.28);
-    padding:18px 18px;
+  .role-btn::after{
+    content:""; position:absolute; inset-block:0; inset-inline-start:0; width:5px;
+    background:linear-gradient(180deg,var(--gold),#e7cd78);
   }
-  .role-btn.pilgrim .role-arrow, .role-btn.supervisor .role-arrow{color:#f4e3a8; opacity:1}
-  .role-btn:focus-visible{outline:none; box-shadow:0 0 0 4px rgba(18,108,83,.18)}
+  .role-btn:active{transform:translateY(1px); box-shadow:0 4px 12px rgba(14,28,23,.1)}
+  .role-ico{
+    flex:none; width:50px; height:50px; border-radius:14px; display:grid; place-items:center;
+    background:radial-gradient(120% 120% at 30% 20%, #f6edcf, #efe3bd);
+    color:var(--gold-ink); border:1px solid rgba(109,82,0,.16);
+  }
+  .role-txt{display:flex; flex-direction:column; gap:2px}
+  .role-txt strong{font-size:21px; font-weight:700; letter-spacing:-.01em}
+  .role-btn:focus-visible{outline:none; box-shadow:0 0 0 4px rgba(201,162,39,.28)}
 
   /* ---------- desktop: the mosque fills the whole page, the card sits on top ---------- */
   @media (min-width:761px){
@@ -77,17 +83,21 @@
     <div class="mark" aria-hidden="true"><span>Athar-Rawda</span></div>
     <h1>تصاريح زيارة الروضة الشريفة</h1>
     <p class="role-sub">زيارتك تبدأ من هنا</p>
-    <div class="role-pick">
-      <button id="role-pilgrim" class="role-btn pilgrim" type="button">
-        <span class="role-text"><span class="role-name">معتمر</span></span>
-        <span class="role-arrow" aria-hidden="true">‹</span>
+    <div class="roles">
+      <button id="role-pilgrim" class="role-btn" type="button">
+        <span class="role-ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.4"/><path d="M5 20c0-3.6 3.1-5.6 7-5.6s7 2 7 5.6"/></svg>
+        </span>
+        <span class="role-txt"><strong>معتمر</strong></span>
       </button>
-      <button id="role-supervisor" class="role-btn supervisor" type="button">
-        <span class="role-text"><span class="role-name">مشرف الرحلة</span></span>
-        <span class="role-arrow" aria-hidden="true">‹</span>
+      <button id="role-supervisor" class="role-btn" type="button">
+        <span class="role-ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9.5h8M8 13h8M8 16.5h4"/></svg>
+        </span>
+        <span class="role-txt"><strong>مشرف</strong></span>
       </button>
     </div>
-    <div class="role-pick" id="trip-choice" hidden></div>
+    <div class="roles" id="trip-choice" hidden></div>
   </div>
   <div class="gate-card" id="gate-card" hidden>
     <div class="mark" aria-hidden="true"><span>Athar-Rawda</span></div>
@@ -190,11 +200,15 @@
       list.forEach(function (t) {
         var b = document.createElement('button');
         b.type = 'button';
-        b.className = 'role-btn pilgrim';
+        b.className = 'role-btn';
+        var ico = document.createElement('span');
+        ico.className = 'role-ico';
+        ico.setAttribute('aria-hidden', 'true');
+        ico.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9.5h8M8 13h8M8 16.5h4"/></svg>';
+        b.appendChild(ico);
         var text = document.createElement('span');
-        text.className = 'role-text';
-        var nm = document.createElement('span');
-        nm.className = 'role-name';
+        text.className = 'role-txt';
+        var nm = document.createElement('strong');
         nm.textContent = t.title;
         text.appendChild(nm);
         b.appendChild(text);
