@@ -486,6 +486,8 @@ body.v2 .trip-text strong{font-size:17px; font-weight:700; line-height:1.35;
   white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
 body.v2 .trip-text small{font-size:12.5px; line-height:1.5; color:var(--ink-mute);
   white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-variant-numeric:tabular-nums}
+body.v2 .trip-when{font-size:12px; line-height:1.5; font-weight:600; color:#0b4a3a;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
 body.v2 .trip-arrow{flex:none; width:20px; text-align:center; font-size:20px; line-height:1; color:var(--brand); opacity:.65}
 
 /* one section per line, never side by side */

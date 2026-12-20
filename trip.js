@@ -732,7 +732,7 @@
 
   function fmtDate(iso) {
     try {
-      return new Intl.DateTimeFormat('ar-EG-u-nu-latn', {
+      return new Intl.DateTimeFormat('ar-EG-u-nu-arab', {
         timeZone: VENUE_TZ, day: 'numeric', month: 'long', year: 'numeric'
       }).format(new Date(iso));
     } catch (e) { return ''; }
@@ -740,7 +740,7 @@
 
   function fmtTime(iso) {
     try {
-      return new Intl.DateTimeFormat('ar-EG-u-nu-latn', {
+      return new Intl.DateTimeFormat('ar-EG-u-nu-arab', {
         timeZone: VENUE_TZ, hour: 'numeric', minute: '2-digit'
       }).format(new Date(iso));
     } catch (e) { return ''; }
@@ -748,7 +748,7 @@
 
   function fmtWhen(iso) {
     try {
-      return new Intl.DateTimeFormat('ar-EG-u-nu-latn', {
+      return new Intl.DateTimeFormat('ar-EG-u-nu-arab', {
         timeZone: VENUE_TZ, weekday: 'long', day: 'numeric', month: 'long',
         hour: 'numeric', minute: '2-digit'
       }).format(new Date(iso));
@@ -1166,6 +1166,17 @@
       if (trip.count) bits.push(arNum(trip.count) + ' معتمر');
       if (!trip.permits) bits.push('لسه من غير تصاريح');
       text.appendChild(el('small', null, bits.join(' • ')));
+      /* When the trip visits. The time lives on each section, so a trip whose
+         women and men visit at different hours says both. */
+      var whens = (trip.sections || []).filter(function (sec) { return sec && sec.visitAt; });
+      if (whens.length) {
+        var first = new Date(whens[0].visitAt).getTime();
+        var same = whens.every(function (w) { return new Date(w.visitAt).getTime() === first; });
+        var when = same
+          ? fmtWhen(whens[0].visitAt)
+          : whens.map(function (w) { return (w.title || '') + ' ' + fmtWhen(w.visitAt); }).join(' · ');
+        text.appendChild(el('span', 'trip-when', 'الزيارة: ' + when));
+      }
       row.appendChild(text);
       row.appendChild(el('span', 'trip-arrow', '‹'));
       row.addEventListener('click', function () { chooseTrip(trip); });
