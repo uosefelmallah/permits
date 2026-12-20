@@ -1197,7 +1197,7 @@
          name says the state only, and never repeats the number. */
       text.appendChild(el('small', null, sec.closed
         ? 'اكتملت الزيارة — التصاريح مقفولة'
-        : (withPermit === 0 ? 'waiting qr' : arNum(withPermit) + ' تصريح')));
+        : (withPermit === 0 ? 'لسه من غير تصريح' : arNum(withPermit) + ' تصريح')));
       b.appendChild(text);
       b.addEventListener('click', function () { showSection(sec); push('permits'); });
       box.appendChild(b);
@@ -1497,7 +1497,7 @@
   /* A supervisor opens this page from the front page's مشرف card, on the
      password screen (?super=1). The role screen is hidden on this page, so
      every way back leads to the front page rather than a hidden screen. */
-  var SUPER_ENTRY = /(^|[?&])super=1(&|$)/.test(location.search);
+  var SUPER_ENTRY = window.MEEZA_SUPER === true || /(^|[?&])super=1(&|$)/.test(location.search);
   if (SUPER_ENTRY) {
     Array.prototype.forEach.call(document.querySelectorAll('[data-back="role"]'), function (b) {
       b.addEventListener('click', function () { location.href = 'index.html'; });

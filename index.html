@@ -226,10 +226,7 @@
        the trip page and reads the trips and their complete permits. The
        dashboard keeps its own address (admin.html) and its own login. */
     var sup = document.getElementById('role-supervisor');
-    if (sup) sup.addEventListener('click', function () {
-      var hash = OPEN_TRIPS[0] ? OPEN_TRIPS[0].href.slice(OPEN_TRIPS[0].href.indexOf('#')) : '';
-      location.href = 'trip.html?super=1' + hash;
-    });
+    if (sup) sup.addEventListener('click', function () { location.href = 'supervisor.html'; });
     var lockBtn = document.getElementById('lock');
     if (lockBtn) lockBtn.addEventListener('click', showRole);
   })();

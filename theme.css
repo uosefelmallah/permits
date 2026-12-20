@@ -464,3 +464,22 @@ body.v2 .chip--count{
   font-variant-numeric:tabular-nums; white-space:nowrap;
 }
 body.v2 .chip--count b{font-weight:700; margin-inline-start:2px}
+
+
+/* ---------- the supervisor's trip list ---------- */
+body.v2 #trip-list{display:grid; grid-template-columns:1fr; gap:12px; margin-top:18px}
+body.v2 .trip-row{
+  display:flex; align-items:center; justify-content:space-between; gap:12px;
+  width:100%; padding:16px; border-radius:16px; text-align:start; font-family:inherit;
+  border:1.5px solid var(--line); color:var(--ink); cursor:pointer;
+  background:linear-gradient(180deg,#ffffff,#fbf9f3);
+  box-shadow:0 2px 0 rgba(14,28,23,.03), 0 8px 20px rgba(14,28,23,.05);
+}
+body.v2 .trip-row:active{transform:translateY(1px)}
+body.v2 .trip-text{display:flex; flex-direction:column; gap:4px; min-width:0}
+body.v2 .trip-text strong{font-size:17px; font-weight:700; line-height:1.35}
+body.v2 .trip-text small{font-size:13.5px; color:var(--ink-mute)}
+body.v2 .trip-arrow{flex:none; font-size:20px; color:var(--brand); opacity:.65}
+
+/* one section per line, never side by side */
+body.v2 #section-list{display:grid; grid-template-columns:1fr; gap:12px; margin-top:18px}
