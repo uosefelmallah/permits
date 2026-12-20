@@ -193,7 +193,6 @@ button{cursor:pointer}
   <div class="card" id="pil-link-note" hidden>
     <p class="label"></p>
     <button class="btn" id="pil-open" type="button">المعتمر</button>
-    <button class="btn btn--quiet" id="pil-super-door" type="button">دخول المشرف</button>
   </div>
   <div class="card" id="pil-card" hidden>
     <div class="row"><span class="label">تصريحي</span><span class="badge ok" id="p-status">—</span></div>
@@ -950,14 +949,24 @@ button{cursor:pointer}
   /* No link on this phone? The pilgrim searches every trip by name, no key. */
   var pilOpen = $('#pil-open');
   if (pilOpen) pilOpen.addEventListener('click', async function () {
+    /* The field opens first and the names arrive after: a slow or failed fetch
+       must never leave the screen looking like the button did nothing. */
     var note = $('#pil-link-note');
     var form = $('#pilgrim-form');
-    var roster = await loadPublicRoster();
-    if (!roster) { setErr('#pil-err', 'تعذّر تحميل الأسماء. اتأكد من النت وجرّب تاني.'); return; }
+    var box = $('#pil-suggest');
     if (note) note.hidden = true;
     if (form) form.hidden = false;
     setErr('#pil-err', '');
+    if (box) box.innerHTML = '<div class="hint">بنجهّز الأسماء...</div>';
     var n = $('#pil-name'); if (n) n.focus();
+    var roster = null;
+    try { roster = await loadPublicRoster(); } catch (e) { roster = null; }
+    if (!roster) {
+      if (box) box.innerHTML = '';
+      setErr('#pil-err', 'تعذّر تحميل الأسماء. اتأكد من النت وجرّب تاني.');
+      return;
+    }
+    if (box) box.innerHTML = '';
   });
 
   /* No link on this phone? The supervisor still has a way in from here. */
