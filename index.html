@@ -194,6 +194,18 @@ button{cursor:pointer}
   <div class="list"><div class="meta"><span id="count"></span></div><div id="permit-list" class="list" style="margin:0"></div></div>
 </section>
 
+<!-- 6) المشرف: تصريح واحد كامل -->
+<section class="screen" id="s-permit">
+  <div class="hero">
+    <svg class="deco" aria-hidden="true" viewBox="0 0 390 120" preserveAspectRatio="xMidYMax slice"><path d="M20 120V70h14v50zM27 52l7 18H20zM120 120V90q35-60 70 0v30zM300 120V40h16v80zM308 18l8 22h-16z" fill="#E6C968"/></svg>
+    <button class="back" data-go="s-permits" aria-label="رجوع"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
+    <div class="sub" id="permit-sub"></div>
+    <h1 id="permit-title"></h1>
+  </div>
+  <div class="card" id="permit-body"></div>
+  <div class="note">التصريح كامل زي ما المعتمر شايفه على موبايله.</div>
+</section>
+
 </div>
 
 <script>
@@ -251,7 +263,7 @@ button{cursor:pointer}
   async function sha256hex(s) { var b = await crypto.subtle.digest('SHA-256', enc.encode(s)); return Array.from(new Uint8Array(b)).map(function (x) { return x.toString(16).padStart(2, '0'); }).join(''); }
   function $(s) { return document.querySelector(s); }
   function show(id) { document.querySelectorAll('.screen').forEach(function (el) { el.classList.toggle('active', el.id === id); }); window.scrollTo(0, 0); }
-  var S = { trips: null, trip: null, tripKey: null, dataKey: null, section: null, person: null, tripId: '', tripTitle: '', tripDate: '', tripSections: [] };
+  var S = { listScroll: null, trips: null, trip: null, tripKey: null, dataKey: null, section: null, person: null, tripId: '', tripTitle: '', tripDate: '', tripSections: [] };
 
   /* ==== supervisor: password opens the real trip table ==== */
   async function openTable(pw) {
@@ -344,7 +356,10 @@ button{cursor:pointer}
       l.append(n, d);
       var st = statusOf(p, sec), bd = document.createElement('span');
       bd.className = 'badge ' + st.cls; bd.textContent = st.text;
-      it.append(l, bd); list.appendChild(it);
+      it.append(l, bd);
+      it.style.cursor = 'pointer';
+      it.addEventListener('click', function () { openPermit(p, sec); });
+      list.appendChild(it);
     });
   }
 
@@ -428,11 +443,62 @@ button{cursor:pointer}
     return hit && hit.visitAt ? hit.visitAt : '';
   }
 
+  /* ==== one person's full permit, opened from the permits list ==== */
+  function permitBody(p, sec) {
+    var wrap = document.createElement('div');
+    var img = p.barcode && (p.barcode.img || p.barcode.image);
+    if (img) {
+      var shot = document.createElement('img');
+      shot.src = img; shot.alt = 'تصريح ' + (p.name || '');
+      shot.style.width = '100%'; shot.style.borderRadius = '14px'; shot.style.display = 'block';
+      wrap.appendChild(shot);
+    } else {
+      var none = document.createElement('div');
+      none.className = 'empty';
+      none.textContent = p.hasPermit ? 'صورة التصريح مش متاحة' : (sec && sec.closed ? 'مفيش تصريح للاسم ده' : 'التصريح لسه مجاش');
+      wrap.appendChild(none);
+    }
+    var rows = [
+      ['الاسم', p.name || ''],
+      ['الاسم على التصريح', p.permitName || ''],
+      ['رقم التصريح', p.permit_no || ''],
+      ['الرحلة', S.tripTitle || ''],
+      ['القسم', (sec && sec.title) || ''],
+      ['تاريخ الزيارة', sec && sec.visitAt ? fmtDate(sec.visitAt) : arDate(S.tripDate)],
+      ['ميعاد الزيارة', sec && sec.visitAt ? fmtClock(sec.visitAt) : (p.slot ? fmtTime(p.slot) : '')],
+      ['ملاحظة', p.note || '']
+    ];
+    rows.forEach(function (r) {
+      if (!r[1]) return;
+      var row = document.createElement('div');
+      row.className = 'row perm';
+      var k = document.createElement('span'); k.textContent = r[0];
+      var v = document.createElement('b'); v.textContent = r[1];
+      if (r[0] === 'رقم التصريح') v.dir = 'ltr';
+      row.append(k, v);
+      wrap.appendChild(row);
+    });
+    return wrap;
+  }
+  function openPermit(p, sec) {
+    S.listScroll = window.scrollY || window.pageYOffset || 0;
+    $('#permit-title').textContent = p.name || 'التصريح';
+    $('#permit-sub').textContent = (S.tripTitle || '') + ((sec && sec.title) ? ' · ' + sec.title : '');
+    var body = $('#permit-body');
+    body.innerHTML = '';
+    body.appendChild(permitBody(p, sec));
+    show('s-permit');
+  }
+
   /* ==== wiring ==== */
   function setErr(id, msg) { var e = $(id); if (e) e.textContent = msg || ''; }
   document.addEventListener('click', function (e) {
     var go = e.target.closest('[data-go]');
-    if (go) { show(go.dataset.go); }
+    if (go) {
+      var id = go.dataset.go;
+      show(id);
+      if (id === 's-permits' && S.listScroll != null) { window.scrollTo(0, S.listScroll); }
+    }
   });
   $('#pass-form').addEventListener('submit', async function (e) {
     e.preventDefault();
