@@ -1124,9 +1124,19 @@
 
   /* ---------- supervisor ---------- */
 
+  /* Newest trip first: the one being served now is the one a supervisor opens
+     first, and the finished ones stay below it. The id carries the day and the
+     month (t-20-12), which sorts where the Arabic date string cannot. */
+  function tripOrder(trip) {
+    var m = /^t-(\d{1,2})-(\d{1,2})/.exec(String(trip && trip.id || ''));
+    if (!m) return 0;
+    return (+m[2]) * 100 + (+m[1]);
+  }
+
   function renderTrips(trips) {
     var box = document.getElementById('trip-list');
     box.textContent = '';
+    trips = (trips || []).slice().sort(function (a, b) { return tripOrder(b) - tripOrder(a); });
     if (!trips.length) {
       box.appendChild(el('p', 'fine', 'مفيش رحلات متسجلة.'));
       return;
@@ -1484,9 +1494,22 @@
 
   replace('role');
 
-  /* Straight to the name search: this page is one trip, not the front door. */
-  (function openPilgrim() {
-    var b = document.getElementById('role-pilgrim');
+  /* A supervisor opens this page from the front page's مشرف card, on the
+     password screen (?super=1). The role screen is hidden on this page, so
+     every way back leads to the front page rather than a hidden screen. */
+  var SUPER_ENTRY = /(^|[?&])super=1(&|$)/.test(location.search);
+  if (SUPER_ENTRY) {
+    Array.prototype.forEach.call(document.querySelectorAll('[data-back="role"]'), function (b) {
+      b.addEventListener('click', function () { location.href = 'index.html'; });
+    });
+    var lockBtn = document.getElementById('lock');
+    if (lockBtn) lockBtn.addEventListener('click', function () { location.href = 'index.html'; });
+  }
+
+  /* Straight to the work: the name search for a pilgrim, the password for a
+     supervisor. This page is one trip, not the front door. */
+  (function openEntry() {
+    var b = document.getElementById(SUPER_ENTRY ? 'role-admin' : 'role-pilgrim');
     if (b) b.click();
   })();
 
