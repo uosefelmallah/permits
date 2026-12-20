@@ -42,7 +42,7 @@ button{cursor:pointer}
 /* الأزرار والحقول */
 .btn{height:56px;border:0;border-radius:16px;background:var(--green);color:#fff;font-size:18px;font-weight:800;width:100%}
 .btn.gold{background:linear-gradient(135deg,var(--gold-l),var(--gold));color:var(--ink)}
-.credit{margin:26px 0 20px;text-align:center;font-size:12px;font-weight:600;letter-spacing:.2px;color:#8A968F;direction:ltr;unicode-bidi:plaintext}
+.credit{margin:26px 0 20px;text-align:center;font-size:12px;font-weight:600;letter-spacing:.2px;color:#8A968F;direction:ltr;unicode-bidi:plaintext;font-family:'Tajawal','Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',system-ui,sans-serif}
 .credit:last-child{margin-bottom:calc(20px + env(safe-area-inset-bottom))}
 .back-link{background:none;border:0;padding:0 0 12px;font:inherit;font-size:14px;font-weight:700;color:var(--green);cursor:pointer}
 .btn--quiet{margin-top:16px;background:#fff;color:var(--green);border:1.5px solid var(--green);box-shadow:none}
@@ -785,7 +785,7 @@ button{cursor:pointer}
     o.direction = 'rtl'; o.textAlign = 'center';
     o.fillStyle = '#4D6158'; o.font = '600 24px Tajawal, system-ui, sans-serif';
     o.fillText('meeza.online', W / 2, finalH - 78);
-    o.fillStyle = '#8A968F'; o.font = '600 22px Tajawal, system-ui, sans-serif'; o.direction = 'ltr';
+    o.fillStyle = '#8A968F'; o.font = '600 22px Tajawal, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", system-ui, sans-serif'; o.direction = 'ltr';
     o.fillText('developed by elmallah 🤙🏻', W / 2, finalH - 40);
     return out.toDataURL('image/png');
   }
