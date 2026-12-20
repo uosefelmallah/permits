@@ -1133,6 +1133,18 @@
     return (+m[2]) * 100 + (+m[1]);
   }
 
+  /* Every date on this screen reads the same way: an Arabic month and
+     Arabic-Indic digits, so a trip stored as 2026-12-20 and one stored as
+     14 ديسمبر 2026 look alike. */
+  var AR_MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
+                   'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+  function arDate(s) {
+    s = String(s == null ? '' : s).trim();
+    var m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(s);
+    if (m) return arNum(+m[3]) + ' ' + AR_MONTHS[+m[2] - 1] + ' ' + arNum(+m[1]);
+    return arNum(s);
+  }
+
   function renderTrips(trips) {
     var box = document.getElementById('trip-list');
     box.textContent = '';
@@ -1145,10 +1157,14 @@
       var row = el('button', 'trip-row');
       row.type = 'button';
       var text = el('span', 'trip-text');
-      text.appendChild(el('strong', null, trip.title || 'رحلة'));
-      var bits = [];
-      if (trip.date) bits.push(trip.date);
-      bits.push(arNum(trip.count || 0) + ' معتمر');
+      var name = el('strong', null, arNum(trip.title || 'رحلة'));
+      name.title = arNum(trip.title || 'رحلة');
+      text.appendChild(name);
+      /* One line, always the same shape: the date, then the head count, then -
+         only for a trip nothing has been uploaded to yet - the plain note. */
+      var bits = [arDate(trip.date)];
+      if (trip.count) bits.push(arNum(trip.count) + ' معتمر');
+      if (!trip.permits) bits.push('لسه من غير تصاريح');
       text.appendChild(el('small', null, bits.join(' • ')));
       row.appendChild(text);
       row.appendChild(el('span', 'trip-arrow', '‹'));
