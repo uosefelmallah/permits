@@ -1294,6 +1294,14 @@
     b.addEventListener('click', function () { backTo(b.getAttribute('data-back')); });
   });
 
+  /* The supervisor's way in is in the open on this page: the same door as the
+     front page's مشرف card, so the password is the gate, not the hiding. */
+  var supDoor = document.getElementById('sup-door');
+  if (supDoor) supDoor.addEventListener('click', function () {
+    var b = document.getElementById('role-admin');
+    if (b) b.click();
+  });
+
   document.getElementById('role-pilgrim').addEventListener('click', function () {
     push('pilgrim');
     setTimeout(function () { document.getElementById('name').focus(); }, 120);

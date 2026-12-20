@@ -14,6 +14,15 @@
   #screen-role{display:none}
   #role-admin{display:none}
   #link-note{margin:-4px 0 14px; font-size:14px; font-weight:700; color:#0b4a3a; text-align:center}
+  /* the supervisor's own way in, in the open: a small control beside رجوع */
+  .gate-top{display:flex; align-items:center; justify-content:space-between; gap:10px; margin:0 0 12px}
+  .gate-top .back{margin:0}
+  #sup-door{
+    background:#f7f3e8; border:1px solid #ece3cd; border-radius:999px;
+    padding:6px 14px; margin:0; font:inherit; font-size:13px; font-weight:700;
+    color:#5b4a1e; cursor:pointer;
+  }
+  #sup-door:active{background:#efe9d8}
 </style>
 </head>
 <body class="v2">
@@ -46,7 +55,10 @@
 <section id="screen-pilgrim" class="gate" hidden>
   <div class="gate-glow" aria-hidden="true"></div>
   <div class="gate-card">
-    <button class="back" data-back="role" type="button">‹ رجوع</button>
+    <div class="gate-top">
+      <button class="back" data-back="role" type="button">‹ رجوع</button>
+      <button id="sup-door" type="button">المشرف</button>
+    </div>
     <h1>تصريحك</h1>
     <p id="link-note"></p>
     <form id="name-form" autocomplete="off" role="search">
@@ -174,6 +186,6 @@
   </div>
 </main>
 
-<script src="trip.js?v=72a69c2b"></script>
+<script src="trip.js?v=4d978558"></script>
 </body>
 </html>
