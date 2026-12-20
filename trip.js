@@ -458,6 +458,9 @@
       state.people = (data && Array.isArray(data.people)) ? data.people : [];
       state.meta = (data && data.meta) ? data.meta : null;
       state.tripTitle = (data && data.trip && data.trip.title) ? data.trip.title : '';
+      /* The link carries each section's visit time, so a person with no permit
+         yet still reads when their own section visits. */
+      state.tripSections = (data && data.trip && Array.isArray(data.trip.sections)) ? data.trip.sections : [];
       if (!state.pickerReady) { buildDatePicker(); state.pickerReady = true; }
       return state.people;
     });
@@ -1402,10 +1405,19 @@
       }
     } else {
       if (payload.name) box.appendChild(el('p', 'state-name', payload.name));
+      /* No permit yet, so no permit time: the visit time of this person's own
+         section is still true and worth showing. */
+      var ownVisit = '';
+      if (!payload.visitAt && state.person) {
+        (state.tripSections || []).forEach(function (sec) {
+          if (sec && sec.key === state.person.section && sec.visitAt) ownVisit = sec.visitAt;
+        });
+      }
       box.appendChild(stateCard({
         tone: pending ? 'pending' : 'wait',
         icon: pending ? 'clock' : 'ticket',
         title: pending ? 'تصريحك محتاج تأكيد' : 'تصريحك لسه مجاش',
+        lines: (ownVisit || payload.visitAt) ? ['ميعاد الزيارة', fmtWhen(ownVisit || payload.visitAt)] : null,
         line: pending
           ? 'اسمك موجود في ' + (payload.tripTitle || 'الرحلة') + '، والمشرف بيتأكد من الاسم على التصريح قبل ميعاد الزيارة.'
           : 'اسمك موجود في ' + (payload.tripTitle || 'الرحلة') + '، بس التصريح لسه مجاش. كلّم المشرف قبل ميعاد الزيارة.',
