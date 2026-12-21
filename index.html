@@ -517,7 +517,7 @@ button{cursor:pointer}
   function rowChip(p, sec) {
     if (p.noBooking) { var a = document.createElement('span'); a.className = 'pending-chip chip--none'; a.textContent = 'بدون تصريح'; return a; }
     if (p.notBooked) { var nb = document.createElement('span'); nb.className = 'pending-chip chip--none'; nb.textContent = 'لسه الحجز ما تمش'; return nb; }
-    if (p.booked) return null;
+    if (p.booked) { var bk = document.createElement('span'); bk.className = 'pending-chip'; bk.textContent = 'مؤكد ومستني الباركود'; return bk; }
     if (!p.hasPermit) {
       if (sec && sec.barcodeAt && new Date(sec.barcodeAt).getTime() > Date.now()) return chipCountdown(sec.barcodeAt);
       var c = document.createElement('span'); c.className = 'pending-chip'; c.textContent = 'مؤكد ومستني الباركود'; return c;
