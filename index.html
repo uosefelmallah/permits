@@ -505,10 +505,13 @@ button{cursor:pointer}
     box.innerHTML = '';
     var withP = all.filter(function (p) { return p.hasPermit; }).length;
     var noBooking = all.filter(function (p) { return p.noBooking; }).length;
-    var missing = Math.max(0, all.length - withP - noBooking);
+    var notBooked = all.filter(function (p) { return p.notBooked; }).length;
+    var missing = Math.max(0, all.length - withP - noBooking - notBooked);
     box.appendChild(statChip('تصريح', withP));
     box.appendChild(statChip('اسم في القسم', all.length));
     if (noBooking) box.appendChild(statChip('بدون تصريح', noBooking));
+    /* a man whose booking was never made is not waiting for a barcode */
+    if (notBooked) box.appendChild(statChip('لسه الحجز ما تمش', notBooked));
     if (missing > 0) box.appendChild(statChip('مستني الباركود', missing));
   }
   function rowChip(p, sec) {
@@ -947,7 +950,7 @@ button{cursor:pointer}
     var wrap = document.createElement('div');
     /* a finished trip has no barcode and nothing to wait for, so the screen is
        the name, the number, the visit and the section */
-    var done = !!(p.closed || (sec && sec.closed));
+    var done = !!(p.closed || p.notBooked || (sec && sec.closed));
     var img = done ? null : (p.barcode && (p.barcode.img || p.barcode.image));
     if (img) {
       var shot = document.createElement('img');
