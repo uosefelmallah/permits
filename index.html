@@ -88,6 +88,8 @@ button{cursor:pointer}
 .pending-chip{background:#FDF3D6;color:#6B4C00;border:1px solid #ECD9A5;font-weight:700}
 /* the «بدون تصريح» label sits on its own line under the name, right-aligned */
 .person-name .chip--none{display:block;width:fit-content;margin-top:6px;padding:2px 10px;border-radius:999px;font-size:12.5px;line-height:1.7}
+.pending-chip.chip--wait{background:#EEF4F1;color:#1F5D4A;border:1px solid #D5E3DB;font-weight:700}
+.person-name .chip--wait{display:block;width:fit-content;margin-top:6px;padding:2px 10px;border-radius:999px;font-size:12.5px;line-height:1.7}
 .pending-chip.chip--count{background:#EEF4F1;color:#1F5D4A;border:1px solid #D5E3DB;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
 .pending-chip.chip--count b{font-weight:700;margin-inline-start:2px}
 /* ==== اقتراحات الاسم تحت الخانة ==== */
@@ -517,10 +519,10 @@ button{cursor:pointer}
   function rowChip(p, sec) {
     if (p.noBooking) { var a = document.createElement('span'); a.className = 'pending-chip chip--none'; a.textContent = 'بدون تصريح'; return a; }
     if (p.notBooked) { var nb = document.createElement('span'); nb.className = 'pending-chip chip--none'; nb.textContent = 'لسه الحجز ما تمش'; return nb; }
-    if (p.booked) { var bk = document.createElement('span'); bk.className = 'pending-chip'; bk.textContent = 'مؤكد ومستني الباركود'; return bk; }
+    if (p.booked) { var bk = document.createElement('span'); bk.className = 'pending-chip chip--wait'; bk.textContent = 'مؤكد ومستني الباركود'; return bk; }
     if (!p.hasPermit) {
       if (sec && sec.barcodeAt && new Date(sec.barcodeAt).getTime() > Date.now()) return chipCountdown(sec.barcodeAt);
-      var c = document.createElement('span'); c.className = 'pending-chip'; c.textContent = 'مؤكد ومستني الباركود'; return c;
+      var c = document.createElement('span'); c.className = 'pending-chip chip--wait'; c.textContent = 'مؤكد ومستني الباركود'; return c;
     }
     return null;
   }
