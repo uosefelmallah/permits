@@ -613,7 +613,8 @@ button{cursor:pointer}
     $('#p-time').textContent = has && card.slot ? fmtTime(card.slot) : (when ? fmtClock(when) : '');
     $('#p-no').textContent = has && card.permit_no ? card.permit_no : '—';
     var noRow = $('#p-no-row'); if (noRow) noRow.hidden = !(has && card.permit_no);
-    var img = card.barcode && (card.barcode.img || card.barcode.image);
+    var fullPermit = (card.permit && (card.permit.img || card.permit.image)) || '';
+    var img = fullPermit || (card.barcode && (card.barcode.img || card.barcode.image));
     var target = unlockInstant(card);
     var locked = !!(target && target - Date.now() > 0);
     var qr = $('#qr');
@@ -656,7 +657,7 @@ button{cursor:pointer}
       try { history.pushState({ screen: 's-pilgrim', card: true }, '', location.href); } catch (e4) {}
       return;
     }
-    if (img && !locked) { showBarcode(img); }
+    if (img && !locked) { showBarcode(img, !!fullPermit); }
     else {
       qr.innerHTML = '<div class="box">' + (locked ? 'الباركود هيظهر في ميعاده' : (has ? 'الباركود مش متاح' : 'التصريح لسه مجاش')) + '</div>';
       qr.classList.remove('show');
@@ -899,13 +900,13 @@ button{cursor:pointer}
     }
     var st = $('#p-status'); if (st) { st.className = 'badge warn'; st.textContent = 'الباركود لسه مجاش'; }
   }
-  function showBarcode(img) {
+  function showBarcode(img, isFull) {
     var qr = $('#qr'); if (!qr) return;
     qr.innerHTML = '';
     var im = document.createElement('img');
     im.src = img; im.alt = 'تصريح'; im.style.width = '100%'; im.style.borderRadius = '12px';
     qr.appendChild(im); qr.classList.add('show');
-    var btn = $('#qr-btn'); if (btn) { btn.hidden = false; btn.textContent = 'إخفاء رمز QR'; }
+    var btn = $('#qr-btn'); if (btn) { btn.hidden = false; btn.textContent = isFull ? 'إخفاء التصريح' : 'إخفاء رمز QR'; }
   }
   function ownVisit() {
     var p = S.person; if (!p) return '';
