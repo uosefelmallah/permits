@@ -949,6 +949,29 @@ button{cursor:pointer}
     if (sec.visitAt) { var v = new Date(sec.visitAt).getTime(); if (!isNaN(v)) return v - 90 * 60 * 1000; }
     return null;
   }
+  /* the permit itself on the supervisor's screen: the card file he already
+     holds the key for (name + birth date) carries the full permit image */
+  async function loadFullPermit(p, sec, shot, swap) {
+    if (!p || !p.dob) return;
+    try {
+      var got = await unlockPerson({ trip: (S.trip && S.trip.id) || S.tripId || '', section: (sec && sec.key) || '', n: p.n, name: p.name }, p.dob);
+      var full = got && got.card && got.card.permit && (got.card.permit.img || got.card.permit.image);
+      if (!full) return;
+      var small = shot.src;
+      var pre = new Image();
+      pre.onload = function () {
+        shot.src = full;
+        swap.hidden = false;
+        swap.textContent = 'عرض رمز QR كبير';
+        swap.onclick = function () {
+          var big = shot.src === full;
+          shot.src = big ? small : full;
+          swap.textContent = big ? 'عرض التصريح كامل' : 'عرض رمز QR كبير';
+        };
+      };
+      pre.src = full;
+    } catch (e) {}
+  }
   function permitBody(p, sec) {
     var wrap = document.createElement('div');
     /* a finished trip has no barcode and nothing to wait for, so the screen is
@@ -960,6 +983,14 @@ button{cursor:pointer}
       shot.src = img; shot.alt = 'تصريح ' + (p.name || '');
       shot.style.width = '100%'; shot.style.borderRadius = '14px'; shot.style.display = 'block';
       wrap.appendChild(shot);
+      /* the small code paints first so the screen is usable at once, then the
+         permit itself replaces it; the button brings the big code back for
+         scanning at the gate */
+      var swap = document.createElement('button');
+      swap.type = 'button'; swap.hidden = true;
+      swap.style.cssText = 'margin:8px 0 0;width:100%;padding:10px;border-radius:12px;border:1px solid currentColor;background:transparent;color:inherit;font:inherit;cursor:pointer';
+      wrap.appendChild(swap);
+      loadFullPermit(p, sec, shot, swap);
     } else if (!done && permitTarget(sec) && permitTarget(sec) - Date.now() > 0) {
       wrap.appendChild(permitCountBlock(permitTarget(sec)));
     } else if (!done && !p.hasPermit && !p.booked) {
