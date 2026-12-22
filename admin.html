@@ -482,6 +482,28 @@
     return box;
   }
 
+  /* The permit itself. The small code paints first so the list stays quick,
+     then the full permit image from that person's own sealed card replaces it. */
+  async function loadFullPermit(p, im) {
+    try {
+      if (!p || !p.dob || !p.section || !S.trip || !S.trip.id) return;
+      var id = 'p-' + (await sha256hex(S.trip.id + '|' + p.section + '|' + p.n + '|' + nk(p.name))).slice(0, 12);
+      var card = await staticJson('data/cards/' + id + '.json');
+      if (!card) { try { card = await fsGet('cards/' + id); } catch (e) { card = null; } }
+      if (!card) return;
+      var variants = Array.isArray(card.variants) ? card.variants : [card];
+      var plain = null;
+      for (var i = 0; i < variants.length && !plain; i++) {
+        try { plain = await decryptWith(arNorm(p.name) + '|' + p.dob, variants[i]); } catch (e) {}
+      }
+      var full = plain && plain.permit && (plain.permit.img || plain.permit.image);
+      if (!full) return;
+      var pre = new Image();
+      pre.onload = function () { im.src = full; };
+      pre.src = full;
+    } catch (e) {}
+  }
+
   /* The permit card, whole: name, permit number, visit date and time, the
      barcode itself. Same markup the pilgrim's card uses, so it reads the same. */
   function permitCard(p) {
@@ -512,6 +534,7 @@
       im.decoding = 'async';
       shot.appendChild(im);
       wrap.appendChild(shot);
+      loadFullPermit(p, im);
     } else if (p.noBooking) {
       var none = mk('div', 'pass-done pass-done--none');
       none.appendChild(mk('strong', null, 'ليس لديهم تصريح'));
